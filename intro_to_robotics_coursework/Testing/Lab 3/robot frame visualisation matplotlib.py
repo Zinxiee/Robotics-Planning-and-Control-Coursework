@@ -74,6 +74,7 @@ frame_name = ' {T0_1}'
 ax.text(translation_01[0], translation_01[1], translation_01[2], frame_name, color='k', fontsize=7)
 
 
+# Visualisation of Robot Frame T0_2
 T0_2=T0_1.dot(T1_2)
 translation_12 = T0_2[:3, 3]
 rotation_12 = T0_2[:3, :3].astype(float)
@@ -88,7 +89,7 @@ frame_name = ' {T1_2}'
 ax.text(translation_12[0], translation_12[1], translation_12[2], frame_name, color='k', fontsize=7)
         
 
-
+# Visualisation of Robot Frame T0_3
 T0_3 = T0_2.dot(T2_3)
 translation_23 = T0_3[:3, 3]
 rotation_23 = T0_3[:3, :3].astype(float)

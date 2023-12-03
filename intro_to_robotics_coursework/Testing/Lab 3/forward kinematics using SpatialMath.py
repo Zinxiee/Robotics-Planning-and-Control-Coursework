@@ -6,7 +6,6 @@ the End-Effector ^Base (T)vEffector using the D-H Table with the spatialmaths SE
 links lengths are L1=L2=0.5m and the corresponding Joints angles are θ1 =30° and θ2 =50
 '''
 
-import roboticstoolbox as rtb
 from spatialmath import SE3
 L0=0
 L1=L2=0.5
