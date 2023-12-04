@@ -114,6 +114,7 @@ print('The forward Kinematics Transformation Matrix Solution from the base to th
 Transformation_Matrix = robot.fkine(init_joint_angles)
 print(Transformation_Matrix)
 
+####### STEP 2 #######
 
 # Define Base-Tool Translation matrices for target points to be reached:
 desired_pose_T1 = np.array([
@@ -138,33 +139,36 @@ desired_pose_T3 = np.array([
 ])
 
 # compute inverse kinematics for forward transformation matrix:
-joint_angles_T1 = robot.ikine_LM(desired_pose_T1) # calculates joint angles with inverse kinematics
-joint_angles_T2 = robot.ikine_LM(desired_pose_T2)
-joint_angles_T3 = robot.ikine_LM(desired_pose_T3)
+joint_angles_T1 = robot.ikine_LM(desired_pose_T1, joint_limits=True) # calculates joint angles with inverse kinematics
+joint_angles_T2 = robot.ikine_LM(desired_pose_T2, joint_limits=True)
+joint_angles_T3 = robot.ikine_LM(desired_pose_T3, joint_limits=True)
 
 # T1
 # Check feasibility of T1
+print("The Inverse Kinematics Solution of T1 is: ", joint_angles_T1) # is successful
+print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T1.q[:])), "\n") # print our robotics joint angles (found by inverse kinematics) in degrees
 if is_feasible(robot, joint_angles_T1.q) == True:
-    print("The Inverse Kinematics Solution of T1 is: ", joint_angles_T1) # is successful
-    print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T1.q[:])), "\n") # print our robotics joint angles (found by inverse kinematics) in degrees
+    print("Solution is correct")
 else:
-    print("find alt solution\n")
+    print("find alt solution@@\n")
 
 # T2
-# Check feasibility of T2
+# Check feasibility of 
+print("The Inverse Kinematics Solution of T2 is: ", joint_angles_T2) # isn't successful - outside workspace?
+print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T2.q[:])), "\n")
 if is_feasible(robot, joint_angles_T2.q) == True:
-    print("The Inverse Kinematics Solution of T2 is: ", joint_angles_T2) # isn't successful - outside workspace?
-    print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T2.q[:])), "\n")
+    print("Solution is correct")
 else:
-    print("find alt solution\n")
+    print("find alt solution@@\n")
 
 # T3
 # Check feasibility of T3
+print("The Inverse Kinematics Solution of T3 is: ", joint_angles_T3) # isn't successful - outside workspace?
+print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T3.q[:])), "\n")
 if is_feasible(robot, joint_angles_T3.q) == True:
-    print("The Inverse Kinematics Solution of T3 is: ", joint_angles_T3) # isn't successful - outside workspace?
-    print("IK Solution in Degrees: q=", np.round(np.degrees(joint_angles_T3.q[:])), "\n")
+    print("Solution is correct")
 else:
-    print("find alt solution\n")
+    print("find alt solution@@\n")
 
 # evaluation of error between desired position and actual position of end effector.
 # print("Error between desired and actual position of end effector: ", np.linalg.norm(Transformation_Matrix - robot.fkine(pose)))
@@ -199,9 +203,24 @@ joint_velocity_vector = np.array([
                     [np.radians(10) ]])
 
 # Calculate the Jacobian matrix
-jacobian = robot.jacob0(pose_vector)
+jacobian = robot.jacob0(pose_vector) # NOTE: did have init_joint_angles in here. check if correct?
 print("Jacobian Matrix:\n", jacobian)
 
 # Compute the Cartesian velocities
-cartesian_velocities = np.dot(jacobian, joint_velocity_vector)
-print("Cartesian Velocities:\n", cartesian_velocities)
+cartesian_velocities = jacobian @ joint_velocity_vector # (or: np.dot(jacobian, joint_velocity_vector))
+print("Velocities:\n", cartesian_velocities)
+# The above velocities matrix contains both linear and angular velocities, so let's split them up:
+print("End Effector Linear Velocity [X, Y, Z]:", cartesian_velocities[:3])
+print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
+
+# Determine Static Force and Torque
+# Use the equation τ=J^T⋅F to determine the static force and torque at each joint due to the payload at end effector.
+# τ = vector of joint torques, J^T = transpose of the Jacobian matrix, F = force vector in Cartesian space.
+
+# Define the gravity vector
+g = 9.81  # m/s^2
+gravity_vector = np.array([0, 0, -0.2 * g]) # representing force due to gravity
+
+# Calculate the static torques
+# static_torques = np.dot(np.transpose(jacobian), gravity_vector)
+# print("Static Torques:\n", static_torques)
