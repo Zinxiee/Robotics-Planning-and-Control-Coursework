@@ -45,7 +45,7 @@ L3 = 0.3
 L4 = 0.1
 L5 = 0.05
 
-# Initial Joint variables:
+# Initial Joint variables: (joint angles?)
 theta1 = np.radians(0) #R
 D2 = 0.5               #P
 D3 = 0                 #P
@@ -60,14 +60,14 @@ theta6 = np.radians(0) #R
 # robotics toolbox is defined
 # Create the DH table following rtb standard
 DH_Table = [
-[L0, 0,  0,       0     ],
-[0,  0,  0,       theta1],
-[D2, 0,  0,       0     ],   # prismatic joint
-[D3, 0,  twist3,  0     ],   # prismatic joint
-[L1, 0,  0,       theta4],
-[L5, L2, twist5,  theta5],
-[L3, 0,  0,       theta6],
-[L4, 0,  0,       0     ]
+[L0, 0,  0,       0],   # base
+[0,  0,  0,       theta1, 'q1'],   # revolute joint
+[D2, 0,  0,       0,      'q2'],   # prismatic joint
+[D3, 0,  twist3,  0,      'q3'],   # prismatic joint
+[L1, 0,  0,       theta4, 'q4'],   # revolute joint
+[L5, L2, 0,  theta5, 'q5'],   # revolute joint
+[L3, 0,  twist5,       theta6, 'q6'],   # revolute joint
+[L4, 0,  0,       0           ]    # tool
 ]
 # DH_Table = [ # original DH table
 # [0,      0,  L0, 0     ],
@@ -80,18 +80,38 @@ DH_Table = [
 # [0,      0,  L4, 0     ]
 # ]
 
-# Create a custom 6-link planar robot using the SerialLink class
-robot = rtb.SerialLink(
+# define inertia tensors: (kg.m^2)
+B_inertia = np.diag([0.0244, 0.0244, 0.0077]) # creates diagonal matrix
+D1_inertia = np.diag([1.088, 1.0882, 0.004])
+D2_inertia = np.array([[1.1932, 0.0009, -0.1254],
+                       [0.0009, 1.2268, 0.0003], 
+                       [-0.1254, 0.0003, 0.0357]])
+L1_inertia = np.array([[1.1932, 0.0009, -0.1254],
+                       [0.0009, 1.2268, 0.0003], 
+                       [-0.1254, 0.0003, 0.0357]])
+L2_inertia = np.array([[0.9429, -0.1055, -0.3949], 
+                       [-0.1055, 1.0380, -0.2229], 
+                       [-0.3949, -0.2229, 0.2714]])
+L3_inertia = np.array([[0.3116, -0.1217, -0.1116], 
+                       [-0.1217, 0.2520, -0.1440], 
+                       [-0.1116, -0.1440, 0.2509]])
+L4_inertia = np.array([[0.0110, -0.0087, -0.0019], 
+                       [-0.0087, 0.0077, -0.0023], 
+                       [-0.0019, -0.0023, 0.00177]])
+
+# Create a custom 6-link planar robot using the SerialLink class #SerialLink is deprecated, use DHRobot instead
+robot = rtb.DHRobot( 
 [
     # No offsets are defined - they are default zero
-    rtb.RevoluteDH(d=DH_Table[1][0], a=DH_Table[1][1], alpha=DH_Table[1][2], qlim=[-np.pi,np.pi]),
-    rtb.PrismaticDH(a=DH_Table[2][1], alpha=DH_Table[2][2], theta=DH_Table[2][3], qlim=[0.0, 0.5]),
-    rtb.PrismaticDH(a=DH_Table[3][1], alpha=DH_Table[3][2], theta=DH_Table[3][3], qlim=[-0.1, 0.1]),
-    rtb.RevoluteDH(d=DH_Table[4][0], a=DH_Table[4][1], alpha=DH_Table[4][2], qlim=[-np.pi/2,np.pi/2]),
-    rtb.RevoluteDH(d=DH_Table[5][0], a=DH_Table[5][1], alpha=DH_Table[5][2], qlim=[-np.pi,np.pi]),
-    rtb.RevoluteDH(d=DH_Table[6][0], a=DH_Table[6][1], alpha=DH_Table[6][2], qlim=[-np.pi/2,np.pi/2]),
+    rtb.RevoluteMDH(d=DH_Table[0][0], a=DH_Table[0][1], alpha=DH_Table[0][2], r=np.transpose([0, 0, 0.05]), m=6.16, I=B_inertia), # BASE
+    rtb.RevoluteMDH(d=DH_Table[1][0], a=DH_Table[1][1], alpha=DH_Table[1][2], qlim=[-np.pi,np.pi], r=np.transpose([0, 0, 0.3]), m=9.81, I=D1_inertia), # r represents the COM of the link wrt the joint origin, m is the mass (kg), I is the inertia tensor of the link
+    rtb.PrismaticMDH(a=DH_Table[2][1], alpha=DH_Table[2][2], theta=DH_Table[2][3], qlim=[0.0, 0.5], r=[0.0526, -1.526e-04, 0.4998], m=4.767, I=D2_inertia),
+    rtb.PrismaticMDH(a=DH_Table[3][1], alpha=DH_Table[3][2], theta=DH_Table[3][3], qlim=[-0.1, 0.1], r=[0.0526, -1.526e-04, 0.4998], m=4.767, I=L1_inertia),
+    rtb.RevoluteMDH(d=DH_Table[4][0], a=DH_Table[4][1], alpha=DH_Table[4][2], qlim=[-np.pi/2,np.pi/2], r=[0.2203, 0.1271, 0.4761], m=3.7632, I=L2_inertia),
+    rtb.RevoluteMDH(d=DH_Table[5][0], a=DH_Table[5][1], alpha=DH_Table[5][2], qlim=[-np.pi,np.pi], r=[0.2208, 0.2812, 0.2578], m=1.960, I=L3_inertia),
+    rtb.RevoluteMDH(d=DH_Table[6][0], a=DH_Table[6][1], alpha=DH_Table[6][2], qlim=[-np.pi/2,np.pi/2], r=np.transpose([0.2207, 0.2671, 0.0583]), m=0.147, I=L4_inertia),
 ],
-base = SE3(0, 0, 0.1),
+# base = SE3(0, 0, 0.1), # already defined above
 tool = SE3(0, 0, 0.1),
 name='RPPRRR Manipulator')
 
@@ -106,8 +126,8 @@ J5 = 0
 J6 = 0
 
 
-init_joint_angles = [J1, J2, J3, J4, J5, J6] #Joint Angle vector [theta 1, theta 2, theta 3] where theta 3 is set to 0 since it is a dummy joint angle for the end effector
-# robot.plot(Joint_Angles,block=True)
+init_joint_angles = [0, J1, J2, J3, J4, J5, J6] #Joint Angle vector where first joint is set to 0 since it is a dummy joint angle for the base!
+robot.plot(init_joint_angles,block=True)
 
 # Compute the forward kinematics for the given joint angles
 print('The forward Kinematics Transformation Matrix Solution from the base to the End Effector T_Base^Tool :')
@@ -185,16 +205,17 @@ def symbolic_transformation(DH):
 
 
 ####### STEP 3 ########
-# Velocity propogation method is to be used to find joint space velocities
+# TODO Velocity propogation method is to be used to find joint space velocities??
 
-pose_vector = np.array([[np.radians(-60)], 
-                       [0.4            ], 
-                       [0.1            ], 
-                       [np.radians(90) ], 
-                       [np.radians(180)], 
-                       [np.radians(90) ]])
+pose_vector = np.array([[0],            # first value is set to 0 since it is a dummy joint angle for the base!
+                    [np.radians(-60)], 
+                    [0.4            ], 
+                    [0.1            ], 
+                    [np.radians(90) ], 
+                    [np.radians(180)], 
+                    [np.radians(90) ]])
 
-joint_velocity_vector = np.array([
+joint_velocity_vector = np.array([ [0], # first value is set to 0 since it is a dummy joint angle for the base!
                     [np.radians(15) ], 
                     [0              ], 
                     [0.1            ], 
@@ -202,13 +223,22 @@ joint_velocity_vector = np.array([
                     [np.radians(15) ], 
                     [np.radians(10) ]])
 
+# Base to Tool Tf
+Tf = np.array([
+    [0.6791, -0.6403,  0.359,  -0.4475],
+    [-0.6403, 0.2775, -0.7162, -0.335 ],
+    [0.359,   0.7162,  0.5985,  0.599 ],
+    [0,       0,       0,       1     ]])
+
 # Calculate the Jacobian matrix
-jacobian = robot.jacob0(pose_vector) # NOTE: did have init_joint_angles in here. check if correct?
+jacobian = robot.jacob0(pose_vector) #manipulator jacobian in world frame
+EE_jacobian = robot.jacobe(pose_vector) #manipulator jacobian in end-effector frame
 print("Jacobian Matrix:\n", jacobian)
+print("EE JACOBIAN:\n", EE_jacobian)
 
 # Compute the Cartesian velocities
 cartesian_velocities = jacobian @ joint_velocity_vector # (or: np.dot(jacobian, joint_velocity_vector))
-print("Velocities:\n", cartesian_velocities)
+print("Cartesian Velocities:\n", cartesian_velocities)
 # The above velocities matrix contains both linear and angular velocities, so let's split them up:
 print("End Effector Linear Velocity [X, Y, Z]:", cartesian_velocities[:3])
 print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
@@ -217,10 +247,36 @@ print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
 # Use the equation τ=J^T⋅F to determine the static force and torque at each joint due to the payload at end effector.
 # τ = vector of joint torques, J^T = transpose of the Jacobian matrix, F = force vector in Cartesian space.
 
-# Define the gravity vector
-g = 9.81  # m/s^2
-gravity_vector = np.array([0, 0, -0.2 * g]) # representing force due to gravity
-
+# find payload torque
+g = 9.81  # gravity in m/s^2
+mass = 0.2 # mass load in Kg
+wrench_EE = np.array([0, mass*g, 0, 0, 0, 0]).T ## WHAT IS THIS? (gravity vector?)
+torque = robot.pay(wrench_EE, pose_vector, jacobian, 0)
+print("\nTorque:\n", torque)
 # Calculate the static torques
 # static_torques = np.dot(np.transpose(jacobian), gravity_vector)
 # print("Static Torques:\n", static_torques)
+
+
+# Calculate the static force
+
+
+
+
+####### STEP 4 ########
+
+pose_vector_d = np.array([[0],           # first value is set to 0 since it is a dummy joint angle for the base!
+                        [np.radians(45)], 
+                        [0.5           ], 
+                        [0.09          ], 
+                        [np.radians(90)], 
+                        [np.radians(45)], 
+                        [np.radians(90)]])
+
+joint_velocity_vector_d = np.array([[0], # first value is set to 0 since it is a dummy joint angle for the base!
+                        [np.radians(-35)], 
+                        [0.1            ], 
+                        [-0.01          ], 
+                        [np.radians(-60)], 
+                        [np.radians(50) ], 
+                        [np.radians(40)]])
