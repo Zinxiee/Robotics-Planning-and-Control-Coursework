@@ -60,13 +60,13 @@ theta6 = np.radians(0) #R
 # robotics toolbox is defined
 # Create the DH table following rtb standard
 DH_Table = [
-[L0, 0,  0,       0],   # base
+[L0, 0,  0,       0           ],   # base
 [0,  0,  0,       theta1, 'q1'],   # revolute joint
 [D2, 0,  0,       0,      'q2'],   # prismatic joint
 [D3, 0,  twist3,  0,      'q3'],   # prismatic joint
 [L1, 0,  0,       theta4, 'q4'],   # revolute joint
-[L5, L2, 0,  theta5, 'q5'],   # revolute joint
-[L3, 0,  twist5,       theta6, 'q6'],   # revolute joint
+[L5, L2, 0,       theta5, 'q5'],   # revolute joint
+[L3, 0,  twist5,  theta6, 'q6'],   # revolute joint
 [L4, 0,  0,       0           ]    # tool
 ]
 # DH_Table = [ # original DH table
