@@ -1,4 +1,5 @@
 import sympy as sp
+# FOR SYMBOL MANIPULATION USE sy.pi instead of np.pi
 
 # Define symbolic variables
 q1, q2, q3, q4, q5, q6, q7 = sp.symbols('q1 q2 q3 q4 q5 q6 q7')

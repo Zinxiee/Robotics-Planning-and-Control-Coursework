@@ -2,6 +2,7 @@ import roboticstoolbox as rtb
 from spatialmath import SE3
 import sympy as sy
 import numpy as np
+# FOR SYMBOL MANIPULATION USE sy.pi instead of np.pi
 
 # DH Table parameters:
 # link twists (alpha.i-1):
@@ -129,18 +130,6 @@ print("IK Solution in Degrees: q=", np.round(np.degrees(Joint_Angles_T3.q[:])), 
 
 
 
-####### STEP 3 ########
-pose_vector = np.array([[np.radians(-60)], 
-                       [0.4            ], 
-                       [0.1            ], 
-                       [np.radians(90) ], 
-                       [np.radians(180)], 
-                       [np.radians(90) ]])
 
-joint_velocity_vector = np.array([
-                    [np.radians(15) ], 
-                    [0              ], 
-                    [0.1            ], 
-                    [np.radians(-30)], 
-                    [np.radians(15) ], 
-                    [np.radians(10) ]])
+
+

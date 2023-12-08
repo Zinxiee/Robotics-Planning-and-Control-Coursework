@@ -10,5 +10,5 @@ puma = rtb.models.DH.Puma560(symbolic=True)
 q = base.sym.symbol("q_:6") # q = (q_1, q_2, ... q_5)
 T = puma.fkine(q)
 x_coord_EE = T.t[0]
-# print(T, "\n")
+print(T, "\n")
 print(x_coord_EE)

@@ -4,7 +4,7 @@ representing the forward kinematics solution for
 the given robot dimensions and initial joint variables.
 The result will give you the pose of the end effector in the base frame.
 '''
-
+# FK SOLUTION TO CHECK MY SOLUTION
 import numpy as np
 
 # Given robot dimensions

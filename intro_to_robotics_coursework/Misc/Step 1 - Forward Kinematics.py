@@ -62,8 +62,8 @@ robot = rtb.SerialLink(
     rtb.RevoluteDH(d=DH_Table[5][0], a=DH_Table[5][1], alpha=DH_Table[5][2], offset=DH_Table[5][3], qlim=[-np.pi,np.pi]),
     rtb.RevoluteDH(d=DH_Table[6][0], a=DH_Table[6][1], alpha=DH_Table[6][2], offset=DH_Table[6][3], qlim=[-np.pi/2,np.pi/2]),
     rtb.RevoluteDH(d=DH_Table[7][0], a=DH_Table[7][1], alpha=DH_Table[7][2], offset=DH_Table[7][3]),
-    Base = SPM.SE3[0, 0, 0.1]
-    Tool = SPM.SE3[0, 0, 0.1]
+    # Base = SPM.SE3[0, 0, 0.1]
+    # Tool = SPM.SE3[0, 0, 0.1]
 ],
 name='BRPPRRRT Manipulator')
 
