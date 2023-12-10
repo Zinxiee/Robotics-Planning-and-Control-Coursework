@@ -3,6 +3,7 @@ import roboticstoolbox as rtb
 from spatialmath import SE3
 import sympy as sp
 import numpy as np
+import matplotlib.pyplot as plt
 # FOR SYMBOL MANIPULATION USE sy.pi instead of np.pi
 
 ##### FUNCTIONS: ######
@@ -28,6 +29,45 @@ def is_feasible(robot, joint_angles):
             return False  # Joint angle is outside limits, return False
 
     return True  # All joint angles are within limits, return True
+
+def print_plot_trajectory(coeff, tf):
+    t = sp.symbols('t')
+    # for each polynomial function:
+    polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t*t + coeff[3]*t*t*t
+    # polynomial_velocity = sp.diff(polynomial_trajectory, t)
+    # polynomial_acceleration = sp.diff(polynomial_velocity, t)
+    # polynomial_jerk = sp.diff(polynomial_acceleration, t)
+
+    print("Joint Angle: ")
+    sp.pprint(polynomial_trajectory)
+    plot1 = np.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=True, title='Position', line_color='magenta')
+
+    # print("Joint Velocity: ")
+    # sp.pprint(polynomial_velocity)
+    # plot2 = sp.plot(polynomial_velocity, (t, 0, tf), ylabel='Theta Dot', show=False, title='Velocity', line_color='blue')
+
+    # print("Joint Acceleration: ")
+    # sp.pprint(polynomial_acceleration)
+    # plot3 = sp.plot(polynomial_acceleration, (t, 0, tf), ylabel='Theta Double Dot', show=False, title='Acceleration', line_color='pink')
+
+    # print("Joint Jerk: ")
+    # sp.pprint(polynomial_jerk)
+    # plot4 = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='lilac')
+
+    # sp.plotting.PlotGrid(4, 1, plot1, plot2, plot3, plot4)
+
+
+
+def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
+    for theta_0 in start_joint_positions:
+        for theta_f in end_joint_positions:
+            a0 = theta_0
+            a1 = 0
+            a2 = (3 / tf**2) * (theta_f - theta_0)
+            a3 = (-2 / tf**3) * (theta_f - theta_0)
+            coeff = [a0, a1, a2, a3]
+        print("coefficients: ",coeff)
+    print_plot_trajectory(coeff, tf) #TODO: tab this forward?
 
 ####################### end of functions
 
@@ -132,7 +172,7 @@ J6 = 0
 
 
 init_joint_angles = [J1, J2, J3, J4, J5, J6]
-robot.plot(init_joint_angles,block=True)
+# robot.plot(init_joint_angles,block=True)  // ROBOT VISUALISATION
 
 # Compute the forward kinematics for the given joint angles
 print('The forward Kinematics Transformation Matrix Solution from the base to the End Effector T_Base^Tool :')
@@ -254,7 +294,7 @@ print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
 # τ = vector of joint torques, J^T = transpose of the Jacobian matrix, F = force vector in Cartesian space.
 
 new_desired_pose = robot.ikine_LM(BtoT_Tf, joint_limits=True) # IK of Tool to base Tf
-new_jacobian = np.float16(robot.jacobe(new_desired_pose.q)) # Jacobian in EE because wrench is in EE
+new_jacobian = robot.jacobe(new_desired_pose.q) # Jacobian in EE because wrench is in EE
 
 
 # BtoT_R = np.array([
@@ -276,7 +316,7 @@ new_jacobian = np.float16(robot.jacobe(new_desired_pose.q)) # Jacobian in EE bec
 g = 9.81  # gravity in m/s^2
 mass = 0.2 # mass load in Kg
 wrench_EE = np.array([0, 0, -mass*g, 0, 0, 0]).T # wrench vector applied at EE
-force_torque = robot.pay(wrench_EE, new_desired_pose, new_jacobian, frame=1) 
+force_torque = np.float16(robot.pay(wrench_EE, new_desired_pose, new_jacobian, frame=1))
 print("\nForce/Torque:\n", force_torque) # First 3 force, last 3 torque
 # Calculate the static torques
 # static_torques = np.dot(np.transpose(jacobian), gravity_vector)
@@ -284,10 +324,9 @@ print("\nForce/Torque:\n", force_torque) # First 3 force, last 3 torque
 
 
 
-
-
 ####### STEP 4 ########
 
+# current = when emergency stop button is pressed
 current_pose_vector = np.array([
                         [np.radians(45)], 
                         [0.5           ], 
@@ -296,7 +335,7 @@ current_pose_vector = np.array([
                         [np.radians(45)], 
                         [np.radians(90)]])
 
-joint_velocity_vector_d = np.array([
+current_joint_velocity_vector = np.array([
                         [np.radians(-35)], 
                         [0.1            ], 
                         [-0.01          ], 
@@ -304,12 +343,54 @@ joint_velocity_vector_d = np.array([
                         [np.radians(50) ], 
                         [np.radians(40)]])
 
+N_max_velocity = np.array([
+                        [np.radians(-90)],
+                        [-0.9           ],
+                        [-0.65          ],
+                        [np.radians(-60)],
+                        [np.radians(-60)],
+                        [np.radians(-60)]])
+
+max_torque_force = np.array([
+                        [100],
+                        [80 ],
+                        [80 ],
+                        [40 ],
+                        [20 ],
+                        [10 ]])
+
 #accel takess in new torque! - the max negative torgue. accel goes into rne
 # gravity - might be wrench_EE or 
-
-# robot.rne(current_pose_vector, joint_velocity_vector_d, ) see liams msg
-
+acceleration = robot.accel(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, torque=max_torque_force.T, gravity=None)
+print("acceleration: ",acceleration)
+tau = np.float16(robot.rne(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, qdd=acceleration, fext=wrench_EE))
+print("tau: ", tau)
 
 ####### STEP 5 ########
+# rtb.tools.trajectory.Trajectory(name="cubic-polynomial", t=time, s=)
 
-rtb.tools.trajectory.Trajectory()
+### Cubic Polynomial: ###
+start_joints_cubic = np.array([[np.radians(100)], [0.1], [0.05], [np.radians(100)], [np.radians(100)], [np.radians(100)]])
+finish_joints_cubic = np.array([[np.radians(20)], [0.5], [0.1], [np.radians(20)], [np.radians(20)], [np.radians(20)]])
+cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
+
+### Quintic Polynomial: ###
+start_joints_quintic = np.array([[np.radians(100)], [0.1], [0.05], [np.radians(100)], [np.radians(100)], [np.radians(100)]])
+finish_joints_quintic = np.array([[np.radians(20)], [0.5], [0.1], [np.radians(20)], [np.radians(20)], [np.radians(20)]])
+# start_T_matrix = robot.fkine(start_joints_quintic.T)
+# end_T_matrix = robot.fkine(finish_joints_quintic.T)
+# quintic_joint_trajectory = robot.jtraj(start_T_matrix, end_T_matrix, 1)
+# print(quintic_joint_trajectory) # TODO: what should 1 be?
+
+# for q in quintic_joint_trajectory.q: # .q is joint angles, .qd is velocity, .qdd is acceleration
+## ATTEMPT WITH QUINTIC FUNCTION:
+quintic_joint_trajectory = []
+for i in range(6):
+    individual_quintic_joint_trajectory = rtb.tools.trajectory.quintic(q0=start_joints_quintic[i], qf=finish_joints_quintic[i], t=1, qd0=0, qdf=0)
+    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.q)
+    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qd)
+    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qdd)
+    # quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qddd)
+print("\nQuintic Joint Trajectory: ",quintic_joint_trajectory)
+
+### Two cubic polynomials with via point: ###
