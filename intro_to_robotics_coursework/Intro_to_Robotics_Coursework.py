@@ -40,7 +40,7 @@ def print_plot_trajectory(coeff, tf):
 
     print("Joint Angle: ")
     sp.pprint(polynomial_trajectory)
-    plot1 = np.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=True, title='Position', line_color='magenta')
+    plot1 = sp.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=True, title='Position', line_color='blue')
 
     # print("Joint Velocity: ")
     # sp.pprint(polynomial_velocity)
@@ -52,25 +52,28 @@ def print_plot_trajectory(coeff, tf):
 
     # print("Joint Jerk: ")
     # sp.pprint(polynomial_jerk)
-    # plot4 = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='lilac')
+    # plot4 = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='red')
 
     # sp.plotting.PlotGrid(4, 1, plot1, plot2, plot3, plot4)
 
 
 
 def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
-    for theta_0 in start_joint_positions:
-        for theta_f in end_joint_positions:
-            a0 = theta_0
-            a1 = 0
-            a2 = (3 / tf**2) * (theta_f - theta_0)
-            a3 = (-2 / tf**3) * (theta_f - theta_0)
-            coeff = [a0, a1, a2, a3]
+    for i in range(6):
+        theta_0 = start_joint_positions[i]
+        theta_f = end_joint_positions[i]
+        a0 = theta_0
+        a1 = 0
+        a2 = (3 / tf**2) * (theta_f - theta_0)
+        a3 = (-2 / tf**3) * (theta_f - theta_0)
+        coeff = [a0, a1, a2, a3]
+        print(theta_0, theta_f)
         print("coefficients: ",coeff)
-    print_plot_trajectory(coeff, tf) #TODO: tab this forward?
+        print_plot_trajectory(coeff, tf)
 
 ####################### end of functions
 
+####### STEP 1 #######
 
 # DH Table parameters:
 # link twists (alpha.i-1):
@@ -179,6 +182,8 @@ print('The forward Kinematics Transformation Matrix Solution from the base to th
 Transformation_Matrix = robot.fkine(init_joint_angles)
 print(Transformation_Matrix)
 
+
+
 ####### STEP 2 ####### 
 # to access just the solution for IK, use .q (e.g. joint_angles.q)
 
@@ -249,7 +254,6 @@ def symbolic_transformation(DH):
 
 
 
-
 ####### STEP 3 ########
 # TODO Velocity propogation method is to be used to find joint space velocities??
 
@@ -270,11 +274,16 @@ joint_velocity_vector = np.array([
                     [np.radians(10) ]])
 
 # Tool relative to Base Tf
-BtoT_Tf = np.array([
-    [0.6791, -0.6403,  0.359,  -0.4475],
-    [-0.6403, 0.2775, -0.7162, -0.335 ],
-    [0.359,   0.7162,  0.5985,  0.599 ],
-    [0,       0,       0,       1     ]])
+# BtoT_Tf = np.array([ # THIS HAS BEEN CHANGED
+#     [0.6791, -0.6403,  0.359,  -0.4475],
+#     [-0.6403, 0.2775, -0.7162, -0.335 ],
+#     [0.359,   0.7162,  0.5985,  0.599 ],
+#     [0,       0,       0,       1     ]])
+BtoT_Tf = np.array([ 
+    [0.5,    -0.866, 0,  -0.1475],
+    [-0.866, -0.5,   0, -0.235  ],
+    [0,       0,    -1,  0.399  ],
+    [0,       0,     0,  1    ]])
 
 # Calculate the Jacobian matrix
 W_jacobian = np.float16(robot.jacob0(pose_vector)) #manipulator jacobian in world frame
@@ -363,18 +372,22 @@ max_torque_force = np.array([
 # gravity - might be wrench_EE or 
 acceleration = robot.accel(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, torque=max_torque_force.T, gravity=None)
 print("acceleration: ",acceleration)
+# joint torque to achieve specific robot position:
 tau = np.float16(robot.rne(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, qdd=acceleration, fext=wrench_EE))
-print("tau: ", tau)
+print("joint torque to achieve specific robot position (tau): ", tau)
+# TODO: WHERE DO I USE N_MAX VELOCITY!!
+
+
 
 ####### STEP 5 ########
-# rtb.tools.trajectory.Trajectory(name="cubic-polynomial", t=time, s=)
 
-### Cubic Polynomial: ###
+### a) Cubic Polynomial: ###
 start_joints_cubic = np.array([[np.radians(100)], [0.1], [0.05], [np.radians(100)], [np.radians(100)], [np.radians(100)]])
 finish_joints_cubic = np.array([[np.radians(20)], [0.5], [0.1], [np.radians(20)], [np.radians(20)], [np.radians(20)]])
-cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
+# a_coefficients = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
+# print_plot_trajectory(a_coefficients, 1)
 
-### Quintic Polynomial: ###
+### b) Quintic Polynomial: ###
 start_joints_quintic = np.array([[np.radians(100)], [0.1], [0.05], [np.radians(100)], [np.radians(100)], [np.radians(100)]])
 finish_joints_quintic = np.array([[np.radians(20)], [0.5], [0.1], [np.radians(20)], [np.radians(20)], [np.radians(20)]])
 # start_T_matrix = robot.fkine(start_joints_quintic.T)
@@ -384,13 +397,24 @@ finish_joints_quintic = np.array([[np.radians(20)], [0.5], [0.1], [np.radians(20
 
 # for q in quintic_joint_trajectory.q: # .q is joint angles, .qd is velocity, .qdd is acceleration
 ## ATTEMPT WITH QUINTIC FUNCTION:
-quintic_joint_trajectory = []
+pos_quintic_joint_trajectory = []
+vel_quintic_joint_trajectory = []
+acc_quintic_joint_trajectory = []
 for i in range(6):
     individual_quintic_joint_trajectory = rtb.tools.trajectory.quintic(q0=start_joints_quintic[i], qf=finish_joints_quintic[i], t=1, qd0=0, qdf=0)
-    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.q)
-    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qd)
-    quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qdd)
+    pos_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.q)
+    vel_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qd)
+    acc_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qdd)
     # quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qddd)
-print("\nQuintic Joint Trajectory: ",quintic_joint_trajectory)
+    # Problem: doesn't give Jerk. If the Acc is all zeros, then its derivative is also all zeros.
+print("\npos Quintic Joint Trajectory: ",pos_quintic_joint_trajectory)
+print("\nvel Quintic Joint Trajectory: ",vel_quintic_joint_trajectory)
+print("\nacc Quintic Joint Trajectory: ",acc_quintic_joint_trajectory)
 
-### Two cubic polynomials with via point: ###
+### c) Two cubic polynomials with via point: ###
+
+### d) Linear interpolation in Cartesian Space: ###
+time = 3
+tb = 0.5 # blend time
+T1 + 11
+

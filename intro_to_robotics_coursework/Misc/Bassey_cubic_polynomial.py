@@ -11,6 +11,7 @@ def cubic_polynomial_trajectory(theta_0, theta_f, tf):
             a2 = (3 / tf**2) * (theta_f - theta_0)
             a3 = (-2 / tf**3) * (theta_f - theta_0)
             coeff = [a0, a1, a2, a3]
+            print("COEFF: ", coeff)
             return coeff
     #     print("coefficients: ",coeff)
     # print_plot_trajectory(coeff, tf) #TODO: tab this forward?
@@ -42,12 +43,19 @@ def print_plot_trajectory(coeff, tf):
 
     sy.plotting.PlotGrid(4, 1, plot1, plot2, plot3, plot4)
 
-def main(): # param definituion
-        theta_0 = 15
-        theta_f = 75
-        tf = 3
-        coeff = cubic_polynomial_trajectory(theta_0, theta_f, tf)
-        print_plot_trajectory(coeff, tf)
+theta_0 = np.radians(100)
+theta_f = np.radians(20)
+tf = 1
+coeff = cubic_polynomial_trajectory(theta_0, theta_f, tf)
+print_plot_trajectory(coeff, tf)
+
+# def main(): # param definituion
+#         theta_0 = np.radians(100)
+#         theta_f = np.radians(20)
+#         tf = 1
+#         coeff = cubic_polynomial_trajectory(theta_0, theta_f, tf)
+#         print_plot_trajectory(coeff, tf)
         
-if __name__ == "__main__":
-        main()
+        
+# if __name__ == "__main__":
+        # main()
