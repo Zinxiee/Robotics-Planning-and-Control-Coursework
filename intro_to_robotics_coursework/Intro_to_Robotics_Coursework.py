@@ -33,6 +33,10 @@ def is_feasible(robot, joint_angles):
 def print_plot_trajectory(list_of_coeffs, tf):
     t = sp.symbols('t')
     index = 0
+    plot1 = [None]*6
+    plot2 = [None]*6
+    plot3 = [None]*6
+    plot4 = [None]*6
     for coeff in list_of_coeffs:
         # for each polynomial function:
         polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t*t + coeff[3]*t*t*t
@@ -42,30 +46,33 @@ def print_plot_trajectory(list_of_coeffs, tf):
 
         print("Joint Angle: ")
         sp.pprint(polynomial_trajectory)
-        plot1 = sp.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=False, title='Position', line_color='blue')
+        plot1[index] = sp.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=False, title='Position', line_color='fuchsia')
 
         print("Joint Velocity: ")
         sp.pprint(polynomial_velocity)
-        plot2 = sp.plot(polynomial_velocity, (t, 0, tf), ylabel='Theta Dot', show=False, title='Velocity', line_color='blue')
+        plot2[index] = sp.plot(polynomial_velocity, (t, 0, tf), ylabel='Theta Dot', show=False, title='Velocity', line_color='turquoise')
 
         print("Joint Acceleration: ")
         sp.pprint(polynomial_acceleration)
-        plot3 = sp.plot(polynomial_acceleration, (t, 0, tf), ylabel='Theta Double Dot', show=False, title='Acceleration', line_color='green')
+        plot3[index] = sp.plot(polynomial_acceleration, (t, 0, tf), ylabel='Theta Double Dot', show=False, title='Acceleration', line_color='mediumslateblue')
 
         print("Joint Jerk: ")
         sp.pprint(polynomial_jerk)
-        plot4 = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='red')
+        plot4[index] = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='cornflowerblue')
         
         # fig, ax = plt.subplots(6, 4, figsize=(10,8))
         # plt.plot(plot1, plot2, plot3, plot4)
         # plt.subplot(6, 4, index)
-        fig, axes = plt.subplots(6, 4, figsize=(10, 8))
+
+        
+
+        # fig, axes = plt.subplots(6, 4, figsize=(10, 8))
         
         # Plot each set of values on the corresponding subplot
-        axes[index // 2, index % 2].plot(plot1, label='Plot 1')
-        axes[index // 2, index % 2].plot(plot2, label='Plot 2')
-        axes[index // 2, index % 2].plot(plot3, label='Plot 3')
-        axes[index // 2, index % 2].plot(plot4, label='Plot 4')
+        # axes[0, 0].plot(plot1, label='Plot 1')
+        # axes[index // 2, index % 2].plot(plot2, label='Plot 2')
+        # axes[index // 2, index % 2].plot(plot3, label='Plot 3')
+        # axes[index // 2, index % 2].plot(plot4, label='Plot 4')
 
         # Customize subplot labels, legend, etc. if needed
         # axes[i // 2, i % 2].set_title(f'Set {i + 1}')
@@ -74,9 +81,7 @@ def print_plot_trajectory(list_of_coeffs, tf):
         # axes[i // 2, i % 2].legend()
         
         index += 1
-    plt.show()
-        # trajectory = sp.plotting.PlotGrid(6, 4, plot1, plot2, plot3, plot4, show=False)
-        # return(trajectory)
+    sp.plotting.PlotGrid(6, 4, plot1[0], plot2[0], plot3[0], plot4[0], plot1[1], plot2[1], plot3[1], plot4[1], plot1[2], plot2[2], plot3[2], plot4[2], plot1[3], plot2[3], plot3[3], plot4[3], plot1[4], plot2[4], plot3[4], plot4[4], plot1[5], plot2[5], plot3[5], plot4[5])
 
 
 def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
@@ -92,9 +97,9 @@ def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
         print(theta_0, theta_f)
         # print("coefficients: ",coeff)
         list_of_coeffs.append(coeff)
-    return(list_of_coeffs)
+    return(np.float16(list_of_coeffs))
 
-####################### end of functions
+#~~~~~~~~~~~~~~ end of functions ~~~~~~~~~~~~~~#
 
 ####### STEP 1 #######
 
@@ -307,7 +312,7 @@ BtoT_Tf = np.array([
     [0.5,    -0.866, 0,  -0.1475],
     [-0.866, -0.5,   0, -0.235  ],
     [0,       0,    -1,  0.399  ],
-    [0,       0,     0,  1    ]])
+    [0,       0,     0,  1      ]])
 
 # Calculate the Jacobian matrix
 W_jacobian = np.float16(robot.jacob0(pose_vector)) #manipulator jacobian in world frame
@@ -329,27 +334,11 @@ print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
 new_desired_pose = robot.ikine_LM(BtoT_Tf, joint_limits=True) # IK of Tool to base Tf
 new_jacobian = robot.jacobe(new_desired_pose.q) # Jacobian in EE because wrench is in EE
 
-
-# BtoT_R = np.array([
-#     [BtoT_Tf[0][0], BtoT_Tf[0][1], BtoT_Tf[0][2]],
-#     [BtoT_Tf[1][0], BtoT_Tf[1][1], BtoT_Tf[1][2]],
-#     [BtoT_Tf[2][0], BtoT_Tf[2][1], BtoT_Tf[2][2]]])
-# rotate_jacobian = np.eye(6)
-
-# rotate_jacobian[:3, :3] = BtoT_R
-# rotate_jacobian[3:7, 3:7] = BtoT_R
-# print("\n Jacobian matrix: End Effector Frame expressed in Base Frame\n",rotate_jacobian)
-# # We will now use this new Jacobian to transform the jacobian in the world frame to the base frame. Then we will find velocity
-# base_frame_jacobian = rotate_jacobian @ W_jacobian
-# print("\nJacobian in Base Frame:\n", base_frame_jacobian)
-# BtoT_velocities = base_frame_jacobian @ joint_velocity_vector
-# print("\nVelocities at Tool expressed in Base Frame\n", BtoT_velocities)
-
 # find payload torque
 g = 9.81  # gravity in m/s^2
 mass = 0.2 # mass load in Kg
 wrench_EE = np.array([0, 0, -mass*g, 0, 0, 0]).T # wrench vector applied at EE
-force_torque = np.float16(robot.pay(wrench_EE, new_desired_pose, new_jacobian, frame=1))
+force_torque = np.float16(robot.pay(wrench_EE, new_desired_pose, new_jacobian, frame=1)) #frame=1 for EE
 print("\nForce/Torque:\n", force_torque) # First 3 force, last 3 torque
 # Calculate the static torques
 # static_torques = np.dot(np.transpose(jacobian), gravity_vector)
@@ -376,7 +365,7 @@ current_joint_velocity_vector = np.array([
                         [np.radians(50) ], 
                         [np.radians(40)]])
 
-N_max_velocity = np.array([ #TODO: Currently not in use!
+N_max_velocity = np.array([ # Currently not in use!
                         [np.radians(-90)],
                         [-0.9           ],
                         [-0.65          ],
@@ -399,7 +388,6 @@ print("acceleration: ",acceleration)
 # joint torque to achieve specific robot position:
 tau = np.float16(robot.rne(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, qdd=acceleration, fext=wrench_EE))
 print("joint torque to achieve specific robot position (tau): ", tau)
-# TODO: WHERE DO I USE N_MAX VELOCITY!!
 
 
 
@@ -409,7 +397,7 @@ print("joint torque to achieve specific robot position (tau): ", tau)
 start_joints_cubic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_cubic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 list_of_a_coeffs = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
-print_plot_trajectory(list_of_a_coeffs, 1)
+print_plot_trajectory(list_of_a_coeffs, 1) # TODO: FIX LATER 
 
 
 ### b) Quintic Polynomial: ###
@@ -426,17 +414,31 @@ pos_quintic_joint_trajectory = []
 vel_quintic_joint_trajectory = []
 acc_quintic_joint_trajectory = []
 for i in range(6):
-    individual_quintic_joint_trajectory = rtb.tools.trajectory.quintic(q0=start_joints_quintic[i], qf=finish_joints_quintic[i], t=1, qd0=0, qdf=0)
+    individual_quintic_joint_trajectory = rtb.tools.trajectory.quintic(q0=start_joints_quintic[i], qf=finish_joints_quintic[i], t=1)
     pos_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.q)
     vel_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qd)
     acc_quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qdd)
     # quintic_joint_trajectory.append(individual_quintic_joint_trajectory.qddd)
     # Problem: doesn't give Jerk. If the Acc is all zeros, then its derivative is also all zeros.
 print("\npos Quintic Joint Trajectory: ",pos_quintic_joint_trajectory)
-print("\nvel Quintic Joint Trajectory: ",vel_quintic_joint_trajectory)
-print("\nacc Quintic Joint Trajectory: ",acc_quintic_joint_trajectory)
+print("\nvel Quintic Joint Trajectory: ",vel_quintic_joint_trajectory) #TODO: SHOULDNT ALL BE ZERO
+print("\nacc Quintic Joint Trajectory: ",acc_quintic_joint_trajectory) #TODO: SHOULDNT ALL BE ZERO
+# Worst comes to worse - define each a coefficient using formulas
 
 ### c) Two cubic polynomials with via point: ###
+t12 = 1 # t1 = t2 = 1 (relative time steps, so tf = 2)
+t_via = 1
+n_points = 100 # num of points in trajectory
+start_joints_2CubicWithVia = [np.radians(100), 0.05, 0.05, np.radians(100), np.radians(100), np.radians(100)]
+via_point = [np.radians(60), 0.075, 0.075, np.radians(60), np.radians(60), np.radians(60)]
+finish_joints_2CubicWithVia = [np.radians(20), 0.1, 0.1, np.radians(20), np.radians(20), np.radians(20)]
+
+# create a list of a coefficients from start to via point, and from via point to finish
+t = sp.symbols('t')
+poly_coeff_list_StoV = cubic_polynomial_trajectory(start_joints_2CubicWithVia, via_point, 1) # 6 sets of a coefficients (a0, a1, a2, a3)
+poly_coeff_list_VtoF = cubic_polynomial_trajectory(via_point, finish_joints_2CubicWithVia, 1) # 6 sets of a coefficients (a0, a1, a2, a3)
+
+q_intermediate = np.zeros((n_points, 6))
 
 ### d) Linear interpolation in Cartesian Space: ###
 
