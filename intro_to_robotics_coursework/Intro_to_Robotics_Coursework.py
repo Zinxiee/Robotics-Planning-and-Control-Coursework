@@ -30,7 +30,7 @@ def is_feasible(robot, joint_angles):
 
     return True  # All joint angles are within limits, return True
 
-def print_plot_trajectory(list_of_coeffs, tf):
+def print_plot_trajectory(list_of_coeffs, tf, order):
     t = sp.symbols('t')
     index = 0
     plot1 = [None]*6
@@ -39,7 +39,10 @@ def print_plot_trajectory(list_of_coeffs, tf):
     plot4 = [None]*6
     for coeff in list_of_coeffs:
         # for each polynomial function:
-        polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t*t + coeff[3]*t*t*t
+        if order == "cubic":
+            polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t**2 + coeff[3]*t**3  # TODO: SHOULD THESE BE POLY POSITION?
+        elif order == "quintic":
+            polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t**2 + coeff[3]*t**3 + coeff[4]*t**4 + coeff[5]*t**5
         polynomial_velocity = sp.diff(polynomial_trajectory, t)
         polynomial_acceleration = sp.diff(polynomial_velocity, t)
         polynomial_jerk = sp.diff(polynomial_acceleration, t)
@@ -60,29 +63,8 @@ def print_plot_trajectory(list_of_coeffs, tf):
         sp.pprint(polynomial_jerk)
         plot4[index] = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='cornflowerblue')
         
-        # fig, ax = plt.subplots(6, 4, figsize=(10,8))
-        # plt.plot(plot1, plot2, plot3, plot4)
-        # plt.subplot(6, 4, index)
-
-        
-
-        # fig, axes = plt.subplots(6, 4, figsize=(10, 8))
-        
-        # Plot each set of values on the corresponding subplot
-        # axes[0, 0].plot(plot1, label='Plot 1')
-        # axes[index // 2, index % 2].plot(plot2, label='Plot 2')
-        # axes[index // 2, index % 2].plot(plot3, label='Plot 3')
-        # axes[index // 2, index % 2].plot(plot4, label='Plot 4')
-
-        # Customize subplot labels, legend, etc. if needed
-        # axes[i // 2, i % 2].set_title(f'Set {i + 1}')
-        # axes[i // 2, i % 2].set_xlabel('X-axis')
-        # axes[i // 2, i % 2].set_ylabel('Y-axis')
-        # axes[i // 2, i % 2].legend()
-        
         index += 1
     sp.plotting.PlotGrid(6, 4, plot1[0], plot2[0], plot3[0], plot4[0], plot1[1], plot2[1], plot3[1], plot4[1], plot1[2], plot2[2], plot3[2], plot4[2], plot1[3], plot2[3], plot3[3], plot4[3], plot1[4], plot2[4], plot3[4], plot4[4], plot1[5], plot2[5], plot3[5], plot4[5])
-
 
 def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
     list_of_coeffs = []
@@ -94,6 +76,24 @@ def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
         a2 = (3 / tf**2) * (theta_f - theta_0)
         a3 = (-2 / tf**3) * (theta_f - theta_0)
         coeff = [a0, a1, a2, a3]
+        print(theta_0, theta_f)
+        # print("coefficients: ",coeff)
+        list_of_coeffs.append(coeff)
+    return(np.float16(list_of_coeffs))
+
+def quintic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
+    list_of_coeffs = []
+    t = sp.symbols('t')
+    for i in range(6):
+        theta_0 = start_joint_positions[i]
+        theta_f = end_joint_positions[i]
+        a0 = theta_0
+        a1 = sp.diff(theta_0, t)
+        a2 = sp.diff(sp.diff(theta_0, t), t) / 2
+        a3 = (1 / 2 * tf**3) * (20 * theta_f - 20 * theta_0 - (8 * sp.diff(theta_f, t) + 12 * sp.diff(theta_0, t)) * tf - (3 * sp.diff(sp.diff(theta_0, t), t) - sp.diff(sp.diff(theta_f, t), t)) * tf**2)
+        a4 = (1 / 2 * tf**4) * (30 * theta_0 - 30 * theta_f + (14 * sp.diff(theta_f, t) + 16 * sp.diff(theta_0, t)) * tf + (3 * sp.diff(sp.diff(theta_0, t), t) - 2 * sp.diff(sp.diff(theta_f, t), t)) * tf**2)
+        a5 = (1 / 2 * tf**5) * (12 * theta_f - 12 * theta_0 - (6 * sp.diff(theta_f, t) + 6 * sp.diff(theta_0, t)) * tf - (sp.diff(sp.diff(theta_0, t), t) - sp.diff(sp.diff(theta_f, t), t)) * tf**2)
+        coeff = [a0, a1, a2, a3, a4, a5]
         print(theta_0, theta_f)
         # print("coefficients: ",coeff)
         list_of_coeffs.append(coeff)
@@ -396,13 +396,16 @@ print("joint torque to achieve specific robot position (tau): ", tau)
 ### a) Cubic Polynomial: ###
 start_joints_cubic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_cubic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
-list_of_a_coeffs = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
-print_plot_trajectory(list_of_a_coeffs, 1) # TODO: FIX LATER 
+list_of_cubic_coeffs = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
+# print_plot_trajectory(list_of_a_coeffs, 1, 'cubic') 
 
 
 ### b) Quintic Polynomial: ###
 start_joints_quintic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_quintic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
+list_of_quintic_coeffs = quintic_polynomial_trajectory(start_joints_quintic, finish_joints_quintic, 1)
+print_plot_trajectory(list_of_quintic_coeffs, 1, 'quintic') 
+
 # start_T_matrix = robot.fkine(start_joints_quintic.T)
 # end_T_matrix = robot.fkine(finish_joints_quintic.T)
 # quintic_joint_trajectory = robot.jtraj(start_T_matrix, end_T_matrix, 1)
