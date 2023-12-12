@@ -16,6 +16,7 @@ L3= sy.symbols('L3')
 deg=sy.pi/180
 dh_param = sy.Matrix([90*deg,  0,    L3,  0*deg])
 T_ = transformation(dh_param)
+print(T_)
 T_=T_.subs({'L3':0.3})
 sy.pprint(T_)
 print('SymPy Solution')
