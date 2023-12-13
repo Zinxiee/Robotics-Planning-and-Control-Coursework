@@ -600,28 +600,28 @@ print("\n\n#~~~~~~~~~~~~ d) Linear interpolation in Cartesian Space: ~~~~~~~~~~~
 time = 3
 tb = 0.5 # blend time
 total_time = time + tb * 2
-time_vector = np.linspace(0, total_time, 100)  ## TODO: CHANGE THIS
+time_vector = np.linspace(0, total_time, 30)  ## TODO: CHANGE THIS
 
-Ta1 = np.array([ #The current pose of EE
+T1 = np.array([ #The current pose of EE
     [-0.7071, 0, 0.7071, 0.0061],
     [ 0.7071, 0, 0.7071, 0.2596],
     [ 0,      1, 0,      0.1   ],
     [ 0,      0, 0,      1     ]])
 
-Ta2 = np.array([ #The new pose of EE
+T2 = np.array([ #The new pose of EE
     [-0.7071, 0, 0.7071, 0.1061],
     [ 0.7071, 0, 0.7071, 0.3596],
     [ 0,      1, 0,      0.2   ],
     [ 0,      0, 0,      1     ]])
 
 # IK to get joint angles from transformation matrices
-current_joint_angles = robot.ikine_LM(Ta1).q
-desired_joint_angles = robot.ikine_LM(Ta2).q
+current_joint_angles = robot.ikine_LM(T1).q
+desired_joint_angles = robot.ikine_LM(T2).q
 # TODO: CONTINOUS, SO IK EVERY POINT - find IK function which you apply at each point SEE END OF TrAJECTORY SLIDES (PERHAPS SEE ctraj()?)
-print("CURRENT: ", current_joint_angles, "\nDESIRED: ", desired_joint_angles)
+print("Current joint angles: ", current_joint_angles, "\nDesired joint angles: ", desired_joint_angles)
 
 # Find Joint space trajectory
-robot_joint_trajectory=robot.jtraj(Ta1, Ta2, time_vector)
+robot_joint_trajectory=robot.jtraj(T1, T2, time_vector)
 print("Robot Joint Trajectory over N@@ seconds: \n", robot_joint_trajectory)
 
 for q in robot_joint_trajectory.q:
@@ -637,12 +637,14 @@ plt.show() # toggle
 
 
 # Find Cartesian space trajectory:
-# trajectory=rtb.ctraj(T0,T1, 2) 
-# robot_cartesian_trajectory = rtb.ctraj(Ta1, Ta2, 20) 
+# trajectory=rtb.ctraj(T1,T2, 2) 
+# robot_cartesian_trajectory = rtb.ctraj(T1, T2, 20) 
 # robot_cartesian_trajectory.plot(block=False)
 # plt.suptitle('Trajectory Plot in Catesian Space, N=@@')
 # plt.show()
-# tg = rtb.ctraj(aaa, SE3.Rand(), 20)
+
+tg = rtb.ctraj(robot.fkine(current_joint_angles), robot.fkine(desired_joint_angles), 20)
+tg.plot(block=True)
 
 # robot.plot(current_joint_angles,block=True)
 # robot.plot(desired_joint_angles,block=True)
