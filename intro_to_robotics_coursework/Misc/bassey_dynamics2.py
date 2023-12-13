@@ -1,3 +1,14 @@
+'''Write a Python program using the SymPy or NumPy library to compute the required maximum 
+negative torques for decelerating a 3-DoF robot's joints. This computation should consider the given 
+dynamic positions and velocities, gravity as well as an end-effector point mass of 1.6641 kg. The 
+robot's given torque limits for each joint are [+/-50, +/-20, +/-20] Nm, Joint positions: [60, -20,-20] deg, 
+Joint velocities: [30, 40, 0] rad/s2 , Center of Mass for L1, L2 and L3 : [0.25,0,0] and Link Lengths 
+L1=L2=L3=0.5 respectively. 
+• The Inertia Mass Matrix for L1,L2 and L3 =
+1.1649 0 0.4840
+0 2.0804 0
+0.4840 0 1.9102'''
+
 import numpy as np
 import sympy as sy
 from sympy import Matrix

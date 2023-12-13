@@ -5,6 +5,8 @@ import sympy as sp
 import numpy as np
 import matplotlib.pyplot as plt
 
+showplots = True # Toggle to show plots
+
 ##### FUNCTIONS: ######
 
 ## checks to see if joint angles are within a robots workspace. 
@@ -33,7 +35,7 @@ def is_feasible(robot, joint_angles):
 ## Prints and/or plots the trajectory functions/graphs. Takes a list of coefficients which can be either cubic or quintic which is defined by order.
 def print_plot_trajectory(list_of_coeffs, tf, order='cubic', plot=True, return_type='functions'):
     '''
-    order is either 'cubic' or 'quintic'. defaults to 'cubic'
+    order is either 'cubic' or 'quintic' or 'own_function'. defaults to 'cubic'
 
     plot can be toggled true/false
 
@@ -53,6 +55,8 @@ def print_plot_trajectory(list_of_coeffs, tf, order='cubic', plot=True, return_t
             polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t**2 + coeff[3]*t**3 
         elif order == "quintic":
             polynomial_trajectory = coeff[0] + coeff[1]*t + coeff[2]*t**2 + coeff[3]*t**3 + coeff[4]*t**4 + coeff[5]*t**5
+        elif order == "own_function":
+            polynomial_trajectory = list_of_coeffs[0]
         polynomial_velocity = sp.diff(polynomial_trajectory, t)
         polynomial_acceleration = sp.diff(polynomial_velocity, t)
         polynomial_jerk = sp.diff(polynomial_acceleration, t)
@@ -250,7 +254,7 @@ tool = SE3(0, 0, 0.1),
 gravity = np.array([0, 0, 9.81]),
 name='RPPRRR Manipulator - F229645')
 
-# TODO: May not work!
+# define robot base components
 (robot.base).r = np.array(np.transpose([0, 0, 0.05])) # COM wrt joint angle
 (robot.base).m = np.array(6.16) # Mass in kg
 (robot.base).I = np.array(B_inertia) # inertia tensor
@@ -265,7 +269,8 @@ J5 = 0
 J6 = 0
 
 init_joint_angles = [J1, J2, J3, J4, J5, J6]
-# robot.plot(init_joint_angles,block=True)  # ROBOT VISUALISATION
+if showplots == True:
+    robot.plot(init_joint_angles, block=True)  # ROBOT VISUALISATION
 
 # Compute the forward kinematics for the given joint angles
 print('The forward Kinematics Transformation Matrix Solution from the base to the End Effector T_Base^Tool :')
@@ -519,20 +524,25 @@ print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
 print(    "#~~~~~~~~~~~~~~~~~~# STEP 5 #~~~~~~~~~~~~~~~~~~#")
 print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n")
 
+# I potentially should have kept all the angles in step 5 in degrees. But I am out of time to change them, so for now they will remain as radians
+
 print("\n#~~~~~~~~~~~~ a) Cubic Polynomial: ~~~~~~~~~~~~#\n")
 start_joints_cubic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_cubic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 list_of_cubic_coeffs = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
-print_plot_trajectory(list_of_cubic_coeffs, 1, 'cubic')  # Toggle
-
+if showplots == True:
+    print_plot_trajectory(list_of_cubic_coeffs, 1, 'cubic')  # Toggle
+ # acceleration is linear, Jerk is a constant
 
 print("\n\n#~~~~~~~~~~~~ b) Quintic Polynomial: ~~~~~~~~~~~~#\n")
 
 start_joints_quintic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_quintic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 list_of_quintic_coeffs = quintic_polynomial_trajectory(start_joints_quintic, finish_joints_quintic, 1)
-print_plot_trajectory(list_of_quintic_coeffs, 1, 'quintic') # Toggle
+if showplots == True:
+    print_plot_trajectory(list_of_quintic_coeffs, 1, 'quintic') # Toggle
 
+# acceleration is cubic, Jerk is quadratic
 
 print("\n\n#~~~~~~~~~~~~ c) Two cubic polynomials with via point: ~~~~~~~~~~~~#\n")
 
@@ -548,51 +558,22 @@ velocity_at_via = (theta_dot_StoV + theta_dot_VtoF)/2 # gives heuristic (the ave
 
 poly_coeff_list_StoV = cubic_polynomial_trajectory(start_joints_2CubicWithVia, via_point, 1) # 6 sets of a coefficients (a0, a1, a2, a3)
 poly_coeff_list_VtoF = cubic_polynomial_trajectory(via_point, finish_joints_2CubicWithVia, 1, velocity_at_via) # 6 sets of a coefficients (a0, a1, a2, a3)
-print("\nLIST OF CUBIC COEFFS",poly_coeff_list_StoV, "\n\n",poly_coeff_list_VtoF)
+print("\nList of Cubic Coefficients:\nStart to Via:\n",poly_coeff_list_StoV, "\n\nVia to Finish:\n",poly_coeff_list_VtoF)
 
 # create a list of a coefficients from start to via point, and from via point to finish
 t = sp.symbols('t')
-first_cubic_function = print_plot_trajectory(poly_coeff_list_StoV, 1, 'cubic', False, 'list_trajectories')
-second_cubic_function = print_plot_trajectory(poly_coeff_list_VtoF, 1, 'cubic', False, 'list_trajectories')
-# combine_functions = []
-# for i in range(6):
-#     combine_functions.append(sp.Piecewise((first_cubic_function[i], t <= t_via), (second_cubic_function[i], t_via < t <= 2)))
+if showplots == True:
+    first_cubic_function = print_plot_trajectory(poly_coeff_list_StoV, 1, 'cubic', True, 'list_trajectories')
+    second_cubic_function = print_plot_trajectory(poly_coeff_list_VtoF, 1, 'cubic', True, 'list_trajectories')
 
-#### QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
-# match accel to accel and vel to vel at the via point
-position_first_via = [poly.subs(t, t_via) for poly in first_cubic_function] # substitute symbol t with value for t_via for each t in the first cubic function
-position_second_via = [poly.subs(t, 2) for poly in second_cubic_function] # substitute symbol t with value for t_via for each t in the second cubic function
-  
-velocity_first_via = [sp.diff(poly, t).subs(t, t_via) for poly in first_cubic_function] 
-velocity_second_via = [sp.diff(poly, t).subs(t, t_via) for poly in second_cubic_function]
+combined_functions = []
+for i in range(6):
+    combined_functions.append(sp.Piecewise((first_cubic_function[i], True), (second_cubic_function[i], True)))
+print("\nCombined first and second cubic functions:\n",combined_functions)
+# The following plots these combined functions:
+if showplots == True:
+    combined_function_trajectories = print_plot_trajectory(combined_functions, 1, 'own_function', True, 'list_trajectories' ) # TODO: still to complete
 
-# Print or use the results
-print("Velocity at the via point (First Segment):", velocity_first_via)
-print("Velocity at the via point (Second Segment):", velocity_second_via)
-
-acceleration_first_via = [sp.diff(poly, t, 2).subs(t, t_via) for poly in first_cubic_function]
-acceleration_second_via = [sp.diff(poly, t, 2).subs(t, t_via) for poly in second_cubic_function]
-
-# Print or use the results
-print("Acceleration at the via point (First Segment):", acceleration_first_via)
-print("Acceleration at the via point (Second Segment):", acceleration_second_via)
-### QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
-
-# Calculate velocity and acceleration at the via point
-velocity_first = [sp.diff(poly, t).subs(t, t_via) for poly in first_cubic_function]
-acceleration_first = [sp.diff(poly, t, 2).subs(t, t_via) for poly in first_cubic_function]
-
-velocity_second = [sp.diff(poly, t).subs(t, t_via) for poly in second_cubic_function]
-acceleration_second = [sp.diff(poly, t, 2).subs(t, t_via) for poly in second_cubic_function]
-
-# Print or use the velocity and acceleration
-print("Velocity at the via point (First Segment):", velocity_first)
-print("Acceleration at the via point (First Segment):", acceleration_first)
-
-print("Velocity at the via point (Second Segment):", velocity_second)
-print("Acceleration at the via point (Second Segment):", acceleration_second)
-
-### QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
                           
 print("\n\n#~~~~~~~~~~~~ d) Linear interpolation in Cartesian Space: ~~~~~~~~~~~~#\n")
 
@@ -600,29 +581,28 @@ print("\n\n#~~~~~~~~~~~~ d) Linear interpolation in Cartesian Space: ~~~~~~~~~~~
 time = 3
 tb = 0.5 # blend time
 total_time = time + tb * 2
-time_vector = np.linspace(0, total_time, 30)  ## TODO: CHANGE THIS
+time_vector = np.linspace(0, total_time, 20)  
 
-T1 = np.array([ #The current pose of EE
+current_pose_T1 = np.array([ #The current pose of EE
     [-0.7071, 0, 0.7071, 0.0061],
     [ 0.7071, 0, 0.7071, 0.2596],
     [ 0,      1, 0,      0.1   ],
     [ 0,      0, 0,      1     ]])
 
-T2 = np.array([ #The new pose of EE
+new_pose_T2 = np.array([ #The new pose of EE
     [-0.7071, 0, 0.7071, 0.1061],
     [ 0.7071, 0, 0.7071, 0.3596],
     [ 0,      1, 0,      0.2   ],
     [ 0,      0, 0,      1     ]])
 
 # IK to get joint angles from transformation matrices
-current_joint_angles = robot.ikine_LM(T1).q
-desired_joint_angles = robot.ikine_LM(T2).q
-# TODO: CONTINOUS, SO IK EVERY POINT - find IK function which you apply at each point SEE END OF TrAJECTORY SLIDES (PERHAPS SEE ctraj()?)
+current_joint_angles = robot.ikine_LM(current_pose_T1).q
+desired_joint_angles = robot.ikine_LM(new_pose_T2).q
+# TODO: This needs to be continous, so IK every point - find IK function which you apply at each point
 print("Current joint angles: ", current_joint_angles, "\nDesired joint angles: ", desired_joint_angles)
 
 # Find Joint space trajectory
-robot_joint_trajectory=robot.jtraj(T1, T2, time_vector)
-print("Robot Joint Trajectory over N@@ seconds: \n", robot_joint_trajectory)
+robot_joint_trajectory=robot.jtraj(current_pose_T1, new_pose_T2, time_vector)
 
 for q in robot_joint_trajectory.q:
     trajectory_T_matrix = robot.fkine(q) # this derives T matrix from IK of joint angle
@@ -632,23 +612,22 @@ joint_velocity = robot_joint_trajectory.qd
 joint_acceleration = robot_joint_trajectory.qdd
 
 robot_joint_trajectory.plot(block=False)
-plt.suptitle('Linear Interpolation in Cartesian Space, N=30')
-plt.show() # toggle
+if showplots == True:
+    plt.suptitle('Robot joint trajectory, 20 time points')
+    plt.show()
 
 
-# Find Cartesian space trajectory:
-# trajectory=rtb.ctraj(T1,T2, 2) 
-# robot_cartesian_trajectory = rtb.ctraj(T1, T2, 20) 
-# robot_cartesian_trajectory.plot(block=False)
-# plt.suptitle('Trajectory Plot in Catesian Space, N=@@')
-# plt.show()
+# Find Cartesian space trajectory: ##TODO: loop through this, print each one and then show
+# robot_cartesian_trajectory = rtb.ctraj(current_pose_T1, new_pose_T2, 20) # won't take these inputs 
+robot_cartesian_trajectory = rtb.ctraj(robot.fkine(current_joint_angles), robot.fkine(desired_joint_angles), time_vector)
+if showplots == True:
+    robot_cartesian_trajectory.plot(block=False)
+    plt.suptitle('Linear Interpolation in Cartesian Space, N=20')
+    plt.show()
 
-tg = rtb.ctraj(robot.fkine(current_joint_angles), robot.fkine(desired_joint_angles), 20)
-tg.plot(block=True)
 
 # robot.plot(current_joint_angles,block=True)
 # robot.plot(desired_joint_angles,block=True)
 
 
-
-#~~~~~~~~~~~~~~~~~~~ REFERENCES ~~~~~~~~~~~~~~~~~~~#
+# Was unable to complete step 5. Where you see "TODO" markers I did not yet finish
