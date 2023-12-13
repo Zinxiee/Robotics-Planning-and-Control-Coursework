@@ -4,10 +4,10 @@ from spatialmath import SE3
 import sympy as sp
 import numpy as np
 import matplotlib.pyplot as plt
-# FOR SYMBOL MANIPULATION USE sy.pi instead of np.pi
 
 ##### FUNCTIONS: ######
 
+## checks to see if joint angles are within a robots workspace. 
 def is_feasible(robot, joint_angles):
     """
     This is to Check if the joint angles are within the robot's accessible workspace.
@@ -38,7 +38,7 @@ def print_plot_trajectory(list_of_coeffs, tf, order='cubic', plot=True, return_t
     plot can be toggled true/false
 
     return_type can be 'functions' for all functions, or 'list_trajectories' for just the joint angle function.
-    return_type defaults to 'functions
+    return_type defaults to 'functions'
     '''
     t = sp.symbols('t')
     index = 0
@@ -58,23 +58,24 @@ def print_plot_trajectory(list_of_coeffs, tf, order='cubic', plot=True, return_t
         polynomial_jerk = sp.diff(polynomial_acceleration, t)
 
         if return_type == 'functions':
-            print("Joint Angle: ")
-            sp.pprint(polynomial_trajectory)
-        plot1[index] = sp.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (degree)', show=False, title='Position', line_color='fuchsia')
+            print("\n\nJoint Q" + str(index + 1) + ":")
+            print("\nJoint Angle: ")
+            sp.print_latex(polynomial_trajectory)
+        plot1[index] = sp.plot(polynomial_trajectory, (t, 0, tf), ylabel='Theta (radians -->R)\n(metres -->P)', show=False, title='Position', line_color='fuchsia')
 
         if return_type == 'functions':
-            print("Joint Velocity: ")
-            sp.pprint(polynomial_velocity)
+            print("\nJoint Velocity: ")
+            sp.print_latex(polynomial_velocity)
         plot2[index] = sp.plot(polynomial_velocity, (t, 0, tf), ylabel='Theta Dot', show=False, title='Velocity', line_color='turquoise')
 
         if return_type == 'functions':
-            print("Joint Acceleration: ")
-            sp.pprint(polynomial_acceleration)
+            print("\nJoint Acceleration: ")
+            sp.print_latex(polynomial_acceleration)
         plot3[index] = sp.plot(polynomial_acceleration, (t, 0, tf), ylabel='Theta Double Dot', show=False, title='Acceleration', line_color='mediumslateblue')
 
         if return_type == 'functions':
-            print("Joint Jerk: ")
-            sp.pprint(polynomial_jerk)
+            print("\nJoint Jerk: ")
+            sp.print_latex(polynomial_jerk)
         plot4[index] = sp.plot(polynomial_jerk, (t, 0, tf), ylabel='Theta Triple Dot', show=False, title='Jerk', line_color='cornflowerblue')
         
         list_polynomial_trajectories[index] = polynomial_trajectory
@@ -88,15 +89,19 @@ def print_plot_trajectory(list_of_coeffs, tf, order='cubic', plot=True, return_t
 
 ## The following function finds the 'a' coefficients for cubic functions (for each value in start_joint_positions and its corresponding value in end_joint_positions).
 ## A list (of lists) of coefficients is created for each trajectory function and returned
-def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf):
+def cubic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf, via_point_vel=None):
+    '''include the via point velocity (via_point_vel) to manually set a1. defaults to None'''
     list_of_coeffs = []
+    t = sp.symbols('t')
     for i in range(6):
         theta_0 = start_joint_positions[i]
         theta_f = end_joint_positions[i]
         a0 = theta_0
-        a1 = 0
+        a1 = sp.diff(theta_0, t)
         a2 = (3 / tf**2) * (theta_f - theta_0)
         a3 = (-2 / tf**3) * (theta_f - theta_0)
+        if via_point_vel != None and i == 0:
+            a1 = via_point_vel
         coeff = [a0, a1, a2, a3]
         # print("coefficients: ",coeff) # testing
         list_of_coeffs.append(coeff)
@@ -126,6 +131,7 @@ def quintic_polynomial_trajectory(start_joint_positions, end_joint_positions, tf
 
 ## Symbolic representation for analytical solution:
 ## The following function generates a transformation matrix for each robot joint and returns them in a list. It can be used symbolically or analytically
+## The function can also be used to compute the Foward kinematics of the robot (from base to tool) by multiplying each chronological matrix in this list
 def create_joint_transformations(DH, return_type='FK'):
     '''
     DH values can either be numerical or analytical.
@@ -157,7 +163,9 @@ def create_joint_transformations(DH, return_type='FK'):
 #~~~~~~~~~~~~~~ end of functions ~~~~~~~~~~~~~~#
 
 
-#~~~~~~~~~~~~~~~~~~~ STEP 1 ~~~~~~~~~~~~~~~~~~~#
+print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~# STEP 1 #~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n")
 
 # DH Table parameters:
 # link twists (alpha.i-1):
@@ -225,7 +233,7 @@ L4_inertia = np.array([[0.0110, -0.0087, -0.0019],
                        [-0.0087, 0.0077, -0.0023], 
                        [-0.0019, -0.0023, 0.00177]])
 
-# Create a custom 6-link planar robot using the SerialLink class #SerialLink is deprecated, use DHRobot instead
+# Create a custom 6-link planar robot (SerialLink is deprecated, use DHRobot instead)
 robot = rtb.DHRobot(
 [
     # No offsets are defined - they are default zero
@@ -249,14 +257,12 @@ name='RPPRRR Manipulator - F229645')
 
 print(robot)
 
-#Joint angles: ///// TODO: isnt this the same as variables above?
 J1 = 0
 J2 = D2
 J3 = D3
 J4 = 0
 J5 = 0
 J6 = 0
-
 
 init_joint_angles = [J1, J2, J3, J4, J5, J6]
 # robot.plot(init_joint_angles,block=True)  # ROBOT VISUALISATION
@@ -268,12 +274,14 @@ print(Transformation_Matrix)
 
 
 
-#~~~~~~~~~~~~~~~~~~~ STEP 2 ~~~~~~~~~~~~~~~~~~~# 
+print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~# STEP 2 #~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n") 
 
 # to access just the solution for IK, use .q (e.g. joint_angles.q)
 
 # Define Base-Tool Translation matrices for target points to be reached:
-desired_pose_T1 = np.array([
+desired_pose_T1 = np.array([ #This is the FK T Matrix, except 0.3 is now negative
     [1,  0,  0, -0.3 ],
     [0, -1,  0, -0.25],
     [0,  0, -1,  0.2 ],
@@ -335,7 +343,7 @@ else:
 
 
 ## Symbolic representation for analytical solution:
-l0, l1, l2, l3, l4, l5 = sp.symbols('L0, L1, L2, L3, L4, L5')
+l0, l1, l2, l3, l4, l5 = sp.symbols('l0, l1, l2, l3, l4, l5')
 theta1, d2, d3, theta4, theta5, theta6 = sp.symbols('θ1, d2, d3, θ4, θ5, θ6')
 
 symbolic_DH_Table = [ # d, a, alpha, theta
@@ -349,18 +357,59 @@ symbolic_DH_Table = [ # d, a, alpha, theta
 [l4, 0,  0,       0,      't' ]    # tool
 ]
 
+# check that the below function generates the correct FK Matrix by comparing it to the RTB FK Matrix
 FK_T_Matrix = create_joint_transformations(DH_Table, 'FK')
 print("Compare the following FK matrix with the Robotics Toolbox equivalent below to ensure FK has been computed correctly:\n",FK_T_Matrix)
+print(Transformation_Matrix)
 
-print(Transformation_Matrix) # for checking
-
+# create the symbolic FK T Matrix
 symbolic_FK_T_Matrix = create_joint_transformations(symbolic_DH_Table, 'FK')
-print("If the above match, the symbolic FK Matrix is therefore:\n",symbolic_FK_T_Matrix,"(as it is computed using the same function)\n")
+print("If the above match, the symbolic FK Transformation Matrix is therefore:\n",symbolic_FK_T_Matrix," ---> (as it is computed using the same function)\n")
+# substitute link length (L) values into symbolic FK T Matrix
+symbolic_FK_T_Matrix = symbolic_FK_T_Matrix.subs({l0: L0, l1: L1, l2: L2, l3: L3, l4: L4, l5: L5})
+# print(symbolic_FK_T_Matrix[15]) # sp matrix is list and goes from variable 0 to 15, left to right across the T matrix
 
 
-#~~~~~~~~~~~~~~~~~~~ STEP 3 ~~~~~~~~~~~~~~~~~~~#
+## Now find the symbolic IK T Matrix
+# symbolic_IK_T_Matrix = (symbolic_FK_T_Matrix).inv() # THIS IS INCREDIBLY COMPUTATIONALLY EXPENSIVE. Alternative is to use the known inverse of a T Matrix
+symbolic_FK_R_Matrix = sp.Matrix([
+    [symbolic_FK_T_Matrix[0], symbolic_FK_T_Matrix[1], symbolic_FK_T_Matrix[2]],
+    [symbolic_FK_T_Matrix[4], symbolic_FK_T_Matrix[5], symbolic_FK_T_Matrix[6]],
+    [symbolic_FK_T_Matrix[8], symbolic_FK_T_Matrix[9], symbolic_FK_T_Matrix[10]]])
 
-# TODO Velocity propogation method is to be used to find joint space velocities??
+# take transpose of the rotation matrix to get IK R Matrix
+symbolic_IK_R_Matrix = symbolic_FK_R_Matrix.transpose()
+# multiply (the negative of) this rotation by the position vector in the symbolic FK T Matrix to get the IK position vector
+symbolic_IK_P_Vector = -symbolic_IK_R_Matrix * sp.Matrix([[symbolic_FK_T_Matrix[3]], [symbolic_FK_T_Matrix[7]], [symbolic_FK_T_Matrix[11]]])
+# Use these to find the symbolic IK T Matrix (which is the inverse of the symbolic FK T Matrix)
+symbolic_IK_T_Matrix = sp.Matrix([
+    [symbolic_IK_R_Matrix[0], symbolic_IK_R_Matrix[1], symbolic_IK_R_Matrix[2], symbolic_IK_P_Vector[0]],
+    [symbolic_IK_R_Matrix[3], symbolic_IK_R_Matrix[4], symbolic_IK_R_Matrix[5], symbolic_IK_P_Vector[1]],
+    [symbolic_IK_R_Matrix[6], symbolic_IK_R_Matrix[7], symbolic_IK_R_Matrix[8], symbolic_IK_P_Vector[2]],
+    [0,                       0,                       0,                       1                      ]])
+# And so, the symbolic inverse kinematics transformation matrix is:
+print("\nThe symbolic IK Transformation Matrix:\n", symbolic_IK_T_Matrix)
+
+# Using this symbolic IK T Matrix we can find all possible solutions for the joint angles for a desired pose
+
+## create equations for symbolic IK
+IK_eq_X = symbolic_FK_T_Matrix[0, 3] - desired_pose_T1[0, 3]
+IK_eq_Y = symbolic_FK_T_Matrix[1, 3] - desired_pose_T1[1, 3]
+IK_eq_Z = symbolic_FK_T_Matrix[2, 3] - desired_pose_T1[2, 3]
+
+## solve for IK equations:
+# solutions = sp.solve([[IK_eq_X], [IK_eq_Y], [IK_eq_Z]], [theta1, d2, d3, theta4, theta5, theta6]) # THIS IS INCREDIBLY COMPUTATIONALLY EXPENSIVE. Should generate the solutions for each variable which are then printed using the below code
+## return all possible solutions:
+# print("\nAll possible solutions:")
+# for solution in solutions:
+#     print("Joint Angles: ", solution)
+
+# Unable to find workaround for expensive computation before coursework deadline.
+
+print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~# STEP 3 #~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n")
+
 
 pose_vector = np.array([
                     [np.radians(-60)], 
@@ -398,10 +447,10 @@ print("\nEE JACOBIAN:\n", EE_jacobian)
 
 # Compute the Cartesian velocities
 cartesian_velocities = W_jacobian @ joint_velocity_vector # (or: np.dot(jacobian, joint_velocity_vector))
-print("Cartesian Velocities:\n", cartesian_velocities)
+print("\nCartesian Velocities:\n", cartesian_velocities.T)
 # The above velocities matrix contains both linear and angular velocities, so let's split them up:
-print("End Effector Linear Velocity [X, Y, Z]:", cartesian_velocities[:3])
-print("End Effector Angular Velocities [Wx, Wy, Wz]:", cartesian_velocities[3:])
+print("\nEnd Effector Linear Velocity [X, Y, Z]:\n", cartesian_velocities[:3].T)
+print("\nEnd Effector Angular Velocities [Wx, Wy, Wz]:\n", cartesian_velocities[3:].T)
 
 # Determine Static Force and Torque
 # Use the equation τ=J^T⋅F to determine the static force and torque at each joint due to the payload at end effector.
@@ -416,13 +465,13 @@ mass = 0.2 # mass load in Kg
 wrench_EE = np.array([0, 0, -mass*g, 0, 0, 0]).T # wrench vector applied at EE
 force_torque = np.float16(robot.pay(wrench_EE, new_desired_pose, new_jacobian, frame=1)) #frame=1 for EE
 print("\nForce/Torque:\n", force_torque) # First 3 force, last 3 torque
-# Calculate the static torques
-# static_torques = np.dot(np.transpose(jacobian), gravity_vector)
-# print("Static Torques:\n", static_torques)
+print("\nForce:\n", force_torque[:3].T)
+print("\nTorque:\n", force_torque[3:].T)
 
 
-
-#~~~~~~~~~~~~~~~~~~~ STEP 4 ~~~~~~~~~~~~~~~~~~~#
+print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~# STEP 4 #~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n")
 
 # current = when emergency stop button is pressed
 current_pose_vector = np.array([
@@ -460,45 +509,54 @@ max_torque_force = np.array([
 #accel takess in new torque! - the max negative torgue. accel goes into rne
 # gravity - might be wrench_EE or 
 acceleration = robot.accel(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, torque=max_torque_force.T)
-print("acceleration: ",acceleration)
-# joint torque to achieve specific robot position:
+print("\nAcceleration:\n",acceleration)
+# joint torque to achieve specific robot position: (using rne to calculate Inverse dynamics using recursive Newton-Euler)
 tau = np.float16(robot.rne(q=current_pose_vector.T, qd=current_joint_velocity_vector.T, qdd=acceleration, fext=wrench_EE))
-print("joint torque to achieve specific robot position (tau): ", tau)
+print("\nJoint torque/forces when applying maximum negative torque when an emergency occurs:\n", tau)
 
 
+print("\n\n#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~# STEP 5 #~~~~~~~~~~~~~~~~~~#")
+print(    "#~~~~~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~#\n")
 
-#~~~~~~~~~~~~~~~~~~~ STEP 5 ~~~~~~~~~~~~~~~~~~~#
-
-### a) Cubic Polynomial: ###
+print("\n#~~~~~~~~~~~~ a) Cubic Polynomial: ~~~~~~~~~~~~#\n")
 start_joints_cubic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_cubic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 list_of_cubic_coeffs = cubic_polynomial_trajectory(start_joints_cubic, finish_joints_cubic, 1)
-# print_plot_trajectory(list_of_cubic_coeffs, 1, 'cubic') 
+print_plot_trajectory(list_of_cubic_coeffs, 1, 'cubic')  # Toggle
 
 
-### b) Quintic Polynomial: ###
+print("\n\n#~~~~~~~~~~~~ b) Quintic Polynomial: ~~~~~~~~~~~~#\n")
+
 start_joints_quintic = [np.radians(100), 0.1, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 finish_joints_quintic = [np.radians(20), 0.5, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 list_of_quintic_coeffs = quintic_polynomial_trajectory(start_joints_quintic, finish_joints_quintic, 1)
-# print_plot_trajectory(list_of_quintic_coeffs, 1, 'quintic') 
+print_plot_trajectory(list_of_quintic_coeffs, 1, 'quintic') # Toggle
 
 
-### c) Two cubic polynomials with via point: ###
-t12 = 1 # t1 = t2 = 1 (relative time steps, so tf = 2)
+print("\n\n#~~~~~~~~~~~~ c) Two cubic polynomials with via point: ~~~~~~~~~~~~#\n")
+
+tf = 2 # t1 = t2 = 1 (relative time steps, so tf = 2)
 t_via = 1
-n_points = 100 # num of points in trajectory ?????????????
 start_joints_2CubicWithVia = [np.radians(100), 0.05, 0.05, np.radians(100), np.radians(100), np.radians(100)]
 via_point = [np.radians(60), 0.075, 0.075, np.radians(60), np.radians(60), np.radians(60)]
 finish_joints_2CubicWithVia = [np.radians(20), 0.1, 0.1, np.radians(20), np.radians(20), np.radians(20)]
 
+theta_dot_StoV = (np.radians(60) - np.radians(100)) / t_via # start to via
+theta_dot_VtoF = (np.radians(20) - np.radians(60)) / tf - t_via # via to finish
+velocity_at_via = (theta_dot_StoV + theta_dot_VtoF)/2 # gives heuristic (the average)
+
 poly_coeff_list_StoV = cubic_polynomial_trajectory(start_joints_2CubicWithVia, via_point, 1) # 6 sets of a coefficients (a0, a1, a2, a3)
-poly_coeff_list_VtoF = cubic_polynomial_trajectory(via_point, finish_joints_2CubicWithVia, 1) # 6 sets of a coefficients (a0, a1, a2, a3)
-print("LIST OF CUBIC COEFFS",poly_coeff_list_StoV, "\n\n",poly_coeff_list_VtoF)
+poly_coeff_list_VtoF = cubic_polynomial_trajectory(via_point, finish_joints_2CubicWithVia, 1, velocity_at_via) # 6 sets of a coefficients (a0, a1, a2, a3)
+print("\nLIST OF CUBIC COEFFS",poly_coeff_list_StoV, "\n\n",poly_coeff_list_VtoF)
 
 # create a list of a coefficients from start to via point, and from via point to finish
 t = sp.symbols('t')
 first_cubic_function = print_plot_trajectory(poly_coeff_list_StoV, 1, 'cubic', False, 'list_trajectories')
 second_cubic_function = print_plot_trajectory(poly_coeff_list_VtoF, 1, 'cubic', False, 'list_trajectories')
+# combine_functions = []
+# for i in range(6):
+#     combine_functions.append(sp.Piecewise((first_cubic_function[i], t <= t_via), (second_cubic_function[i], t_via < t <= 2)))
 
 #### QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
 # match accel to accel and vel to vel at the via point
@@ -536,14 +594,13 @@ print("Acceleration at the via point (Second Segment):", acceleration_second)
 
 ### QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
                           
-                          
-### d) Linear interpolation in Cartesian Space: ###
+print("\n\n#~~~~~~~~~~~~ d) Linear interpolation in Cartesian Space: ~~~~~~~~~~~~#\n")
 
 # Create the time vector:
 time = 3
 tb = 0.5 # blend time
 total_time = time + tb * 2
-time_vector = np.linspace(0, total_time, 30)  ## TODO: CHANGE THIS
+time_vector = np.linspace(0, total_time, 100)  ## TODO: CHANGE THIS
 
 Ta1 = np.array([ #The current pose of EE
     [-0.7071, 0, 0.7071, 0.0061],
@@ -560,7 +617,7 @@ Ta2 = np.array([ #The new pose of EE
 # IK to get joint angles from transformation matrices
 current_joint_angles = robot.ikine_LM(Ta1).q
 desired_joint_angles = robot.ikine_LM(Ta2).q
-# TODO: CONTINOUS, SO IK EVERY POINT - find IK function which you apply ot each point SEE END OF TrAJECTORY SLIDES (PERHAPS SEE ctraj()?)
+# TODO: CONTINOUS, SO IK EVERY POINT - find IK function which you apply at each point SEE END OF TrAJECTORY SLIDES (PERHAPS SEE ctraj()?)
 print("CURRENT: ", current_joint_angles, "\nDESIRED: ", desired_joint_angles)
 
 # Find Joint space trajectory
@@ -574,9 +631,9 @@ for q in robot_joint_trajectory.q:
 joint_velocity = robot_joint_trajectory.qd
 joint_acceleration = robot_joint_trajectory.qdd
 
-# robot_joint_trajectory.plot(block=False)
-# plt.suptitle('Linear Interpolation in Cartesian Space, N=@@')
-# plt.show() # toggle
+robot_joint_trajectory.plot(block=False)
+plt.suptitle('Linear Interpolation in Cartesian Space, N=30')
+plt.show() # toggle
 
 
 # Find Cartesian space trajectory:
@@ -586,6 +643,9 @@ joint_acceleration = robot_joint_trajectory.qdd
 # plt.suptitle('Trajectory Plot in Catesian Space, N=@@')
 # plt.show()
 # tg = rtb.ctraj(aaa, SE3.Rand(), 20)
+
+# robot.plot(current_joint_angles,block=True)
+# robot.plot(desired_joint_angles,block=True)
 
 
 
