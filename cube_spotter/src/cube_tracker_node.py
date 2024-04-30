@@ -97,7 +97,7 @@ class cubeTracker:
       self.readyToMove=False
 
 
-
+#TODO:
   # Using the data from all the subscribers, call the robot's services to move the end effector
   def aimCamera(self):
     if self.readyToMove==True: # If the robot state is not moving
@@ -143,7 +143,7 @@ class cubeTracker:
 # Main 
 def main(args):
 
-  ic = cubeTracker()
+  ic = cubeTracker() # create cubeTracker object
   rospy.init_node('cube_tracker', anonymous=True)
   try:
     #rospy.spin()

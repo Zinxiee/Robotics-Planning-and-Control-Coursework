@@ -18,6 +18,16 @@ class cube:
     self.centreX=0.0
     self.centreY=0.0  
     self.area=0.0
+    ####
+    # global cube_width_pixels
+    # self.centreX = centreX
+    # self.centreY = centreY
+    # self.width = width
+    # self.length = length
+    # self.height = height
+    # self.area = area
+    ####
+
 
 # Function for finding boxes and drawing on the output image
 def mask2box(mask,colour,canvas,minArea):
@@ -85,17 +95,17 @@ class cubeSpotter:
     # R = Val
 
     # Yellow - H=30
-    self.hsvYellowLow=(20.0000, 100.0000, 150.0000)
-    self.hsvYellowHigh=(30.0000, 255.0000, 255.0000)
+    self.hsvYellowLow=(20.0000, 100.0000, 100.0000)
+    self.hsvYellowHigh=(35.0000, 255.0000, 255.0000)
 
     # Blue
-    self.hsvBlueLow=(95.0000, 150.0000, 50.0000)
-    self.hsvBlueHigh=(110,255,255)
+    self.hsvBlueLow=(95.0000, 50.0000, 50.0000)
+    self.hsvBlueHigh=(130,255,255)
 
     # Red - wraps around 0, but the red blocks are mostly in the 0-10 range
-    self.hsvRedLow1=(0.0000, 100.0000, 100.0000)
-    self.hsvRedHigh1=(15,255,255)
-    self.hsvRedLow2=(177.0000, 100.0000, 100.0000)
+    self.hsvRedLow1=(0.0000, 50.0000, 50.0000)
+    self.hsvRedHigh1=(10,255,255)
+    self.hsvRedLow2=(177.0000, 50.0000, 50.0000)
     self.hsvRedHigh2=(180,255,255)
 
     # Use the openCV bridge
@@ -105,7 +115,7 @@ class cubeSpotter:
     self.image_sub = rospy.Subscriber("/usb_cam/image_raw",Image,self.callback)
 
     # Create a publisher
-    self.cube_pub = rospy.Publisher('cubes',cubeArray,queue_size=10)
+    self.cube_pub = rospy.Publisher('cubes',cubeArray,queue_size=10) # published at the end of callback function
 
 
 
@@ -153,7 +163,9 @@ class cubeSpotter:
     canvas,cubeListRed = mask2box(dilatedMaskRed,(0,0,255),canvas,minArea)
     canvas,cubeListBlue = mask2box(dilatedMaskBlue,(255,0,0),canvas,minArea)
     canvas,cubeListYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
-
+    ####
+    cv_image[240,320] = [0,255,0]
+    ####
 
     cv2.imshow("Detected Objects", cv_image)
     cv2.waitKey(3) # This redraws the window
