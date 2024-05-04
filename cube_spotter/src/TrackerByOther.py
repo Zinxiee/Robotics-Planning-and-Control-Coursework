@@ -209,11 +209,11 @@ class cubeTracker:
       self.jointRequest.position=[self.jointPose[0],-0.014,-0.640,1.7]    # request the joints to move positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of joints
       rospy.sleep(2)    # wait for 2 seconds
-      self.jointRequest.position=[-1.457,-0.014,-0.640,1.7]    # request the joints to move positions
+      self.jointRequest.position=[-0.257,-0.014,-0.640,1.7]    # request the joints to move positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of joints
       rospy.sleep(2)    # wait for 2 seconds
 
-      self.jointRequest.position=[-1.457,0.600,-0.494,1.55]    # request the joints to move positions
+      self.jointRequest.position=[-0.257,0.600,-0.494,1.55]    # request the joints to move positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of joints
       rospy.sleep(2)    # wait for 2 seconds
 
@@ -230,10 +230,10 @@ class cubeTracker:
       self.jointRequest.position=[self.jointPose[0],-0.014,-0.640,1.7]    # request joint 1, 2, 3, 4 to move to given positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the joint position
       rospy.sleep(2)    # wait for 2 seconds
-      self.jointRequest.position=[-1.457,-0.046,-0.463,1.703]    # request joint 1, 2, 3, 4 to move to given positions
+      self.jointRequest.position=[-0.257,-0.046,-0.463,1.703]    # request joint 1, 2, 3, 4 to move to given positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the joint position
       rospy.sleep(2)    # wait for 2 seconds
-      self.jointRequest.position=[-1.457,0.374,-0.437,1.608]    # request joint 1, 2, 3, 4 to move to given positions
+      self.jointRequest.position=[-0.257,0.374,-0.437,1.608]    # request joint 1, 2, 3, 4 to move to given positions
       self.setPose(str(),self.jointRequest,2.0)    # Set the joint position
       rospy.sleep(2)    # wait for 2 seconds
 
@@ -251,11 +251,11 @@ class cubeTracker:
       self.jointRequest.position=[self.jointPose[0],-0.014,-0.640,1.7]    # Request new joint position
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of robot 
       rospy.sleep(2)    # wait for 2 seconds
-      self.jointRequest.position=[-1.457,-0.219,-0.426,1.611]    #  request new joint position
+      self.jointRequest.position=[-0.257,-0.219,-0.426,1.611]    #  request new joint position
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of robot 
       rospy.sleep(2)    # wait for 2 seconds
       
-      self.jointRequest.position=[-1.457,0.249,-0.417,1.7]    # request new joint position
+      self.jointRequest.position=[-0.257,0.249,-0.417,1.7]    # request new joint position
       self.setPose(str(),self.jointRequest,2.0)    # Set the pose of robot 
       rospy.sleep(2)    # wait for 2 seconds
 
@@ -268,7 +268,7 @@ class cubeTracker:
     self.gripperRequest.position=[0.01]# 0.01 represents open
     self.setGripper(str(),self.gripperRequest,1.0)    # Set gripper in open position
     rospy.sleep(2)    # Delay of 2 seconds
-    self.jointRequest.position=[-1.457,-0.5,0,2]    # request joint positions
+    self.jointRequest.position=[-0.257,-0.5,0,2]    # request joint positions
     self.setPose(str(),self.jointRequest,2.0)    # Set the robot pose 
     rospy.sleep(5)    # Delay of 5 seconds
     start_detect = True    # Change start_detect to True
@@ -337,7 +337,7 @@ def main(args):    # Main function
         ic.search(joint_1)    # Call search function
         joint_1 = joint_1 + 0.25    # increase joint_1 by 0.25
         if joint_1 == 0.25: # Check if joint_1 has reached our limit
-          joint_1 = -1 # resets the search function
+          joint_1 = -0.3 # resets the search function
       
       if ready_pick_up == False:    # Check if ready_pick_up is False
         ic.centralise() # Call centralise function
