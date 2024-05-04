@@ -1,19 +1,14 @@
 #!/usr/bin/env python
-# Importing necessary libraries
-# rospy for ROS Python API
-# sys for parsing command line arguments
 
 from __future__ import print_function
 from re import X
 
 import roslib
 roslib.load_manifest('cube_spotter')
-import sys
-import rospy
+import sys # parses command line arguments
+import rospy # ROS Python API
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
-
-
 
 from cube_spotter.msg import cubeData
 from cube_spotter.msg import cubeArray
@@ -87,7 +82,6 @@ class cubeTracker:
     self.gripperRequest.position=[0.01]# 0.01 represents open
     self.setGripper(str(),self.gripperRequest,1.0)
 
-    self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition) #set a new xyz pose   
     self.jointRequest=JointPosition() #request current joint angles
     self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"] #Name each joint
     self.jointRequest.position=[0.0,-0.5,0,2] #request joint angle positions
@@ -318,7 +312,7 @@ class cubeTracker:
       self.targetY=0.5    # set targetY as 0.5
 
 counter = 0    # set counter as 0
-joint_1 = -1.0    # set joint_1 as -1.0
+joint_1 = -0.3    # set joint_1 as -0
 search = True    # set search as True
 
 # Main 

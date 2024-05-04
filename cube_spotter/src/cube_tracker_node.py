@@ -4,14 +4,14 @@ from re import X
 
 import roslib
 roslib.load_manifest('cube_spotter')
-import sys
-import rospy
+import sys # parses command line arguments
+import rospy # ROS Python API
+import numpy as np
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
 
 from cube_spotter.msg import cubeData
 from cube_spotter.msg import cubeArray
-import numpy as np;
 
 from open_manipulator_msgs.msg import OpenManipulatorState
 from open_manipulator_msgs.msg import JointPosition
@@ -39,7 +39,7 @@ class cubeTracker:
     self.moving_sub = rospy.Subscriber('cubes',cubeArray,self.getTarget)
 
     # Create the service caller to move the robot
-    self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition)
+    self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition) # this is used to set a new joint angle request (in xyz)
     self.setGripper = rospy.ServiceProxy('goal_tool_control', SetJointPosition)
 
 
@@ -74,7 +74,7 @@ class cubeTracker:
     self.jointRequest=JointPosition()
     self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
     self.jointRequest.position=[0.0,-1.05,0.357,0.703]
-    self.setPose(str(),self.jointRequest,1.0)
+    self.setPose(str(),self.jointRequest,1.0) # this sets the joint angle request in a given time, in seconds
 
     rospy.sleep(1) # Wait for the arm to stand up
 
@@ -144,7 +144,7 @@ class cubeTracker:
 def main(args):
 
   ic = cubeTracker() # create cubeTracker object
-  rospy.init_node('cube_tracker', anonymous=True)
+  rospy.init_node('cube_tracker', anonymous=True) # this initialises the ros node
   try:
     #rospy.spin()
     while not rospy.is_shutdown():
