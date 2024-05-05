@@ -101,7 +101,8 @@ class cubeTracker:
     print("Searching for cubes...")
 
 
-
+# TODO: rewrite search as search for cubes, rewrite centralise as aimcamera
+# TODO: distance finder
 
 #TODO:
   # Using the data from all the subscribers, call the robot's services to move the end effector
@@ -124,24 +125,28 @@ class cubeTracker:
   # Find the normalised XY co-ordinate of a cube
   def getTarget(self,data):
 
-    # Example = track the biggest red object
+    # track largest object
     area=[]
     coX=[]
     coY=[]
+    cube_colour=[]
 
     # Get the red cubes
     for c in range(len(data.cubes)):
-      if (data.cubes[c].cube_colour=='red'):
-        area.append(data.cubes[c].area)
-        coX.append(data.cubes[c].normalisedCoordinateX)
-        coY.append(data.cubes[c].normalisedCoordinateY)
+      # if (data.cubes[c].cube_colour=='red'):
+      area.append(data.cubes[c].area)
+      coX.append(data.cubes[c].normalisedCoordinateX)
+      coY.append(data.cubes[c].normalisedCoordinateY)
+      cube_colour.append(data.cubes[c].cube_colour)
       
     
-    # Find the biggest red cube
+    # Find the biggest cube
     if (len(area))>0:
       index_max = max(range(len(area)), key=area.__getitem__) # find largest value in the list
       self.targetX=coX[index_max]
       self.targetY=coY[index_max]
+      self.targetColour=cube_colour[index_max]
+      self.targetArea=area[index_max]
     else: # If you dont find a target, report the centre of the image to keep the camera still
       self.targetX=0.5
       self.targetY=0.5
