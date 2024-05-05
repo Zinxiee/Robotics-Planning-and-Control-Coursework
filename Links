@@ -10,6 +10,9 @@ https://emanual.robotis.com/docs/en/platform/openmanipulator_x/specification/#sp
 
 Distance:
 https://pyimagesearch.com/2015/01/19/find-distance-camera-objectmarker-using-python-opencv/ 
+https://github.com/JamzyWang/OD/blob/master/computeDistance.py
+https://www.geeksforgeeks.org/realtime-distance-estimation-using-opencv-python/
+https://medium.com/@aiphile/distance-estimation-with-single-camera-opencv-python-298a96383c2b
 
 Inverse kinematics neural networks for OpenManipX:
 https://github.com/youtalk/iknet/blob/main/README.md
