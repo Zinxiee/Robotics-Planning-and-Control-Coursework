@@ -96,6 +96,12 @@ class cubeTracker:
     else:
       self.readyToMove=False
 
+  
+  def searchForCubes(self):
+    print("Searching for cubes...")
+
+
+
 
 #TODO:
   # Using the data from all the subscribers, call the robot's services to move the end effector
@@ -133,7 +139,7 @@ class cubeTracker:
     
     # Find the biggest red cube
     if (len(area))>0:
-      index_max = max(range(len(area)), key=area.__getitem__)
+      index_max = max(range(len(area)), key=area.__getitem__) # find largest value in the list
       self.targetX=coX[index_max]
       self.targetY=coY[index_max]
     else: # If you dont find a target, report the centre of the image to keep the camera still
