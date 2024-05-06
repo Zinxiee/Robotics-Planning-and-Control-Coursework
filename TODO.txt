@@ -1,0 +1,8 @@
+# TODO: rewrite search as search for cubes, rewrite centralise as aimcamera
+# TODO: distance finder
+
+work out cube xyz and w for orientation. give that to moveit kinematic solver (or roboticstoolbox if need be)
+
+
+
+THE PLAN. get close to the blocks (so that they are a certain area) then perform IK!

@@ -21,7 +21,7 @@ from open_manipulator_msgs.srv import GetJointPosition
 
 class cubeTracker:
 
-  def __init__(self):
+  def __init__(self, firstCube='r', secondCube='y', thirdCube='b'):
 
     # Where the block is in the image (start at the centre)
     self.targetX=0.5
@@ -42,9 +42,22 @@ class cubeTracker:
     self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition) # this is used to set a new joint angle request (in xyz)
     self.setGripper = rospy.ServiceProxy('goal_tool_control', SetJointPosition)
 
+    # Defined variables:
+    self.targetArea=0 # set target area to 0
+    self.joint1 = -0.3 
+
+    # Stacking order
+    self.firstCube = firstCube
+    self.secondCube = secondCube
+    self.thirdCube = thirdCube
+
+    # stop searching for colour if true:
+    self.ignoreRed = False
+    self.ignoreYellow = False
+    self.ignoreBlue = False
+
 
     ## EXAMPLE POSES - Start by moving the robot to some example positions, and use the gripper
-
 
     # Send the robot to "zero"
     self.jointRequest=JointPosition()
@@ -110,11 +123,17 @@ class cubeTracker:
     if self.readyToMove==True: # If the robot state is not moving
 
       # Extremely simple - aim towards the target using joints [0] and [3]
-      if (abs(self.targetY-0.5)>0.1):
+      if (abs(self.targetY-0.5)>0.025):
         self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
 
       if (abs(self.targetX-0.5)>0.1):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
+
+      # check if the target size is over a certain threshold, if so do IK procedure #TODO
+      if self.targetArea>30000:
+        print(f'{self.targetArea} -> GREATER THAN 30000: NOW PERFORM IK PROCEDURE')
+      else:
+        print(self.targetArea)
 
       # This command sends the message to the robot
       self.setPose(str(),self.jointRequest,1.0)
@@ -153,13 +172,20 @@ class cubeTracker:
 
 # Main 
 def main(args):
+  firstCube = input("Stacking Order: (Enter 'r', 'y', or 'b')\nFirst Cube: ")
+  secondCube = input("Second Cube: ")
+  thirdCube = input("Third Cube: ")
 
-  ic = cubeTracker() # create cubeTracker object
+  Tracker = cubeTracker(firstCube, secondCube, thirdCube) # create cubeTracker object
   rospy.init_node('cube_tracker', anonymous=True) # this initialises the ros node
   try:
     #rospy.spin()
     while not rospy.is_shutdown():
-      ic.aimCamera() # This is the actual code which controls the robot
+      if Tracker.ignoreRed == True and Tracker.ignoreYellow == True and Tracker.ignoreBlue == True:
+        print("All cubes have been found")
+        break
+
+      Tracker.aimCamera() # This is the actual code which controls the robot
   except KeyboardInterrupt:
     print("Shutting down")
 

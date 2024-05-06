@@ -95,17 +95,17 @@ class cubeSpotter:
     # R = Val
 
     # Yellow - H=30
-    self.hsvYellowLow=(20.0000, 100.0000, 100.0000)
-    self.hsvYellowHigh=(35.0000, 255.0000, 255.0000)
+    self.hsvYellowLow=(20.0000, 100.0000, 55.0000)
+    self.hsvYellowHigh=(100.0000, 255.0000, 255.0000)
 
     # Blue
-    self.hsvBlueLow=(95.0000, 50.0000, 50.0000)
+    self.hsvBlueLow=(92.0000, 75.0000, 69.0000)
     self.hsvBlueHigh=(130,255,255)
 
     # Red - wraps around 0, but the red blocks are mostly in the 0-10 range
-    self.hsvRedLow1=(0.0000, 50.0000, 50.0000)
-    self.hsvRedHigh1=(10,255,255)
-    self.hsvRedLow2=(177.0000, 50.0000, 50.0000)
+    self.hsvRedLow1=(0.0000, 92.0000, 42.0000)
+    self.hsvRedHigh1=(20,255,255)
+    self.hsvRedLow2=(170.0000, 92.0000, 42.0000)
     self.hsvRedHigh2=(180,255,255)
 
     # Use the openCV bridge
