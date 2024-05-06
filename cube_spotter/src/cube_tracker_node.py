@@ -46,15 +46,23 @@ class cubeTracker:
     self.targetArea=0 # set target area to 0
     self.joint1 = -0.3 
 
-    # Stacking order
-    self.firstCube = firstCube
-    self.secondCube = secondCube
-    self.thirdCube = thirdCube
+    # conditionals: 
+    self.checkIfInWorkspace = False # if this is True, test to see if blocks are in reachable workspace
+    self.beginDetection = False # if this is True, start detecting blocks by colour
+    self.approachCubebool = False # if this is True, start approaching the cube
+    self.pickBlock = False # when this is True trigger pick procedure
+    self.placeBlock = False # when this is True trigger place procedure
+    self.scanningBool = False # if this is True, trigger the scanning procedure
 
     # stop searching for colour if true:
     self.ignoreRed = False
     self.ignoreYellow = False
     self.ignoreBlue = False
+
+    # Stacking order #TODO: Impplement order of block stacking!
+    self.firstCube = firstCube
+    self.secondCube = secondCube
+    self.thirdCube = thirdCube
 
 
     ## EXAMPLE POSES - Start by moving the robot to some example positions, and use the gripper
@@ -99,9 +107,6 @@ class cubeTracker:
     self.jointPose=data.position
 
 
-
-
-
   # Get data on if the robot is currently moving
   def getStates(self,data):
     if (data.open_manipulator_moving_state=='"STOPPED"'):
@@ -110,17 +115,68 @@ class cubeTracker:
       self.readyToMove=False
 
   
-  def searchForCubes(self):
-    print("Searching for cubes...")
+  def scanForCubes(self):
+    print("Scanning for cubes...")
+    #TODO: Implement scanning procedure
 
 
-# TODO: rewrite search as search for cubes, rewrite centralise as aimcamera
-# TODO: distance finder
+
+  def approachCube(self):
+    print("Approaching cube...")
+    if self.readyToMove == True: # If the robot state is not moving
+        if self.checkIfInWorkspace == True and abs(self.targetArea) < 10000:
+            if self.targetColour == 'red':
+                self.ignoreRed = True
+                print("Red cube is out of reach")
+            elif self.targetColour == 'yellow':
+                self.ignoreYellow = True
+                print("Yellow cube is out of reach")
+            elif self.targetColour == 'blue':
+                self.ignoreBlue = True
+                print("Blue cube is out of reach")
+            self.approachCubebool, self.checkIfInWorkspace = False, False
+            self.beginDetection, self.scanningBool = True, True
+          
+        if self.approachCubebool == True:
+          if abs(self.targetArea)<130000 and abs(self.targetArea)>10000:  
+            if self.jointPose[3] > 1.90: 
+
+              self.jointRequest.position[1]=(self.jointPose[1]-(0.1)) 
+              self.jointRequest.position[2]=(self.jointPose[2]+(0.1)) 
+              self.jointRequest.position[3]=self.jointPose[3]+(0.1)  
+            try:  
+              self.jointRequest.position[1]=(self.jointPose[1]+(0.2))
+              self.jointRequest.position[2]=(self.jointPose[2]-(0.1))
+              self.jointRequest.position[3]=self.jointPose[3]-(0.05) 
+            except:   
+              self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
+
+        # if the target area is greater than 130000, initiate pick procedure and perform IK
+        if abs(self.targetArea)>130000: 
+          self.pickBlock = True 
+
+
+  def pickupBlock(self):
+    print("Picking up block...")
+    self.beginDetection = False
+    
+    #TODO: THIS IS WHERE THE PICKUP PROCEDURE WILL BE IMPLEMENTED
+    # Perform IK to pick up the block
+
+  
+  def placeBlock(self): 
+    print("Placing block...")
+    # TODO: Implement place procedure
+      
 
 #TODO:
   # Using the data from all the subscribers, call the robot's services to move the end effector
   def aimCamera(self):
     if self.readyToMove==True: # If the robot state is not moving
+      if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
+            self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
+            self.jointRequest.position[2]=(self.jointPose[2]+(0.1))
+            self.jointRequest.position[3]=self.jointPose[3]-(0.15)
 
       # Extremely simple - aim towards the target using joints [0] and [3]
       if (abs(self.targetY-0.5)>0.025):
@@ -172,11 +228,11 @@ class cubeTracker:
 
 # Main 
 def main(args):
-  firstCube = input("Stacking Order: (Enter 'r', 'y', or 'b')\nFirst Cube: ")
-  secondCube = input("Second Cube: ")
-  thirdCube = input("Third Cube: ")
+  # firstCube = input("Stacking Order: (Enter 'r', 'y', or 'b')\nFirst Cube: ")
+  # secondCube = input("Second Cube: ")
+  # thirdCube = input("Third Cube: ")
 
-  Tracker = cubeTracker(firstCube, secondCube, thirdCube) # create cubeTracker object
+  Tracker = cubeTracker() # create cubeTracker object
   rospy.init_node('cube_tracker', anonymous=True) # this initialises the ros node
   try:
     #rospy.spin()
@@ -184,6 +240,11 @@ def main(args):
       if Tracker.ignoreRed == True and Tracker.ignoreYellow == True and Tracker.ignoreBlue == True:
         print("All cubes have been found")
         break
+
+      if Tracker.scanningBool == True:
+        Tracker.scanForCubes(Tracker.joint1)
+        if Tracker.joint1 >= 0.25:
+          Tracker.joint1 = -0.3
 
       Tracker.aimCamera() # This is the actual code which controls the robot
   except KeyboardInterrupt:

@@ -12,6 +12,12 @@ from cube_spotter.msg import cubeData
 from cube_spotter.msg import cubeArray
 from cv_bridge import CvBridge, CvBridgeError
 import numpy as np;
+import imutils
+from imutils import paths
+
+knownDistance = 9.9 # inches
+knownWidth = 1.25 # inches - if upwards
+# knownWidth = 2.25 # inches - if sideways
 
 class cube:
   def __init__(self):
@@ -31,9 +37,15 @@ class cube:
 
 # Function for finding boxes and drawing on the output image
 def mask2box(mask,colour,canvas,minArea):
+  
+  # uncomment to see the masks:
+  # cv2.imshow(f'Mask - {colour}', mask) # This is the mask that is used to find the contours
 
   # convert image into contours
   contours, hierachy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+  # cntrs = imutils.grab_contours(contours)
+  # largestCntr = max(cntrs, key = cv2.contourArea)
+  
 
   cubeList=dict()
 
@@ -57,7 +69,12 @@ def mask2box(mask,colour,canvas,minArea):
     box = np.intp(box) #np.intp: Integer used for indexing (same as C ssize_t; normally either int32 or int64)
     cv2.drawContours(canvas, [box], 0, colour)
 
-  return canvas, cubeList
+
+  return canvas, cubeList, minRect
+
+# calculate the distance from the camera to the object
+def distanceToCamera(knownWidth, focalLength, pixelWidth): # pixelWidth is the width of the object in pixels  
+	return (knownWidth * focalLength) / pixelWidth # return distance from marker to camera
 
 # Image erosion (remove edge of shapes and small blobs)
 def erode(image,erosion_size):
@@ -160,12 +177,26 @@ class cubeSpotter:
     canvas=cv_image
 
     # Find the objects in each mask - colours are BGR - draw on the "canvas"
-    canvas,cubeListRed = mask2box(dilatedMaskRed,(0,0,255),canvas,minArea)
-    canvas,cubeListBlue = mask2box(dilatedMaskBlue,(255,0,0),canvas,minArea)
-    canvas,cubeListYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
+    canvas,cubeListRed, boundaryBoxRed = mask2box(dilatedMaskRed,(0,0,255),canvas,minArea)
+    canvas,cubeListBlue, boundaryBoxBlue = mask2box(dilatedMaskBlue,(255,0,0),canvas,minArea)
+    canvas,cubeListYellow, boundaryBoxYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
     ####
     cv_image[240,320] = [0,255,0]
     ####
+
+    if len(boundaryBoxRed) > 0:
+      boundaryBoxRed = max(boundaryBoxRed)
+      focalLength = (boundaryBoxRed[1][0] * knownDistance) / knownWidth
+      inches = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0])
+
+    #~~~
+    # box = cv2.cv.BoxPoints(boundaryBoxRed) if imutils.is_cv2() else cv2.boxPoints(boundaryBoxRed)
+    # box = np.int0(box)
+    # cv2.drawContours(cv_image, [box], -1, (0, 255, 0), 2)
+    # cv2.putText(cv_image, str(inches),
+    #     (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX,
+    #     2.0, (0, 255, 0), 3)	  
+    # cv2.imshow("image", cv_image)
 
     cv2.imshow("Detected Objects", cv_image)
     cv2.waitKey(3) # This redraws the window
