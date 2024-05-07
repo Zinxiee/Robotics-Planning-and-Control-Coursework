@@ -189,10 +189,29 @@ class cubeTracker:
   def placeBlock(self): 
     print("Placing block...")
     # TODO: Implement place procedure
+    if self.numOfBlocks == 1:
+      self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15]
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)      
+      self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+      self.jointRequest.position=[-1.550, -0.400, 0.9, -0.200]
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
     # JOINTS: -1.550, 0.015, -1.300, 1.600
     # putdown first block: -1.550, -0.400, 0.900, -0.200
     # putdown second block: -1.550, -0.550, 0.900, -0.200
     # putdown third block: -1.550, -0.650, 0.750, -0.150
+    # Clearing space: -1.550, -0.550, 0.2, 0.15
+
+    # General procedure for releasing block and preventing knocking over blocks
+    self.gripperRequest.position=[-0.01]# -0.01 for closed
+    self.setGripper(str(),self.gripperRequest,1.0)
+    rospy.sleep(2)
+    self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
+    self.setPose(str(), self.jointRequest, 2.0)
+    rospy.sleep(2)
       
 
 #TODO:
@@ -307,4 +326,7 @@ def main(args):
     print("Shutting down")
 
 if __name__ == '__main__':
-    main(sys.argv)
+    # main(sys.argv)
+    Test = cubeTracker()
+    Test.numOfBlocks = 1
+    Test.placeBlock()
