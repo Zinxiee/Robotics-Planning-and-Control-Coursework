@@ -345,6 +345,7 @@ def main(args):    # Main function
         ic.move_towards()    # Call move_towards function
       if ready_pick_up == True and ready_place ==False:    # Check if ready_pick_up is True and ready_place is False
         ic.pick_procedure()    # Call pick_procedure function
+
       if ready_place ==True:    # Check if ready_place is True
         ic.place_procedure()    # Call place_procedure function
         block_2 = True    # Set block_2 as True
@@ -354,6 +355,7 @@ def main(args):    # Main function
         ready_pick_up = False    # Set ready_pick_up as False
         switch = True    # Set switch as True
         counter+=1    # increase counter by 1
+
         if counter == 2:    # Check if counter is 2
           block_3 = True    # Set block_3 as True
           block_2 = False    # Set block_2 as False
@@ -363,6 +365,7 @@ def main(args):    # Main function
           switch = True    # Set switch as True
         if counter ==3:    # Check if counter is 3
           break    # Break the loop to end task
+        
   except KeyboardInterrupt: #when pressing ctrl+c
     print("Shutting down")    # Print message on console
 

@@ -49,20 +49,23 @@ class cubeTracker:
     # conditionals: 
     self.checkIfInWorkspace = False # if this is True, test to see if blocks are in reachable workspace
     self.beginDetection = False # if this is True, start detecting blocks by colour
-    self.approachCubebool = False # if this is True, start approaching the cube
-    self.pickBlock = False # when this is True trigger pick procedure
-    self.placeBlock = False # when this is True trigger place procedure
-    self.scanningBool = False # if this is True, trigger the scanning procedure
+    self.approachCubeBool = False # if this is True, start approaching the cube
+    self.pickBlockBool = False # when this is True trigger pick procedure
+    self.placeBlockBool = False # when this is True trigger place procedure
+    self.scanningBool = True # if this is True, trigger the scanning procedure
 
     # stop searching for colour if true:
     self.ignoreRed = False
     self.ignoreYellow = False
     self.ignoreBlue = False
 
-    # Stacking order #TODO: Impplement order of block stacking!
-    self.firstCube = firstCube
-    self.secondCube = secondCube
-    self.thirdCube = thirdCube
+    # Stacking order #TODO: Implement order of block stacking!
+    self.firstCube, self.secondCube, self.thirdCube = firstCube, secondCube, thirdCube
+
+    self.firstCubeDict = {firstCube: False}
+    self.secondCubeDict = {secondCube: False}
+    self.thirdCubeDict = {thirdCube: False}
+    self.numOfBlocks = 0 # counter for number of blocks to place
 
 
     ## EXAMPLE POSES - Start by moving the robot to some example positions, and use the gripper
@@ -113,11 +116,29 @@ class cubeTracker:
       self.readyToMove=True
     else:
       self.readyToMove=False
+    
 
   
-  def scanForCubes(self):
+  def scanForCubes(self, joint1):
     print("Scanning for cubes...")
-    #TODO: Implement scanning procedure
+    if joint1 < 0.4:    
+          self.jointRequest.position=[joint1,-1.352,0.379,1.906] 
+          self.setPose(str(), self.jointRequest,2.0)    
+          rospy.sleep(2) 
+          self.beginDetection = True
+
+    if self.targetArea > 500:
+      self.checkIfInWorkspace = True
+      self.scanningBool = False
+      
+      if self.numOfBlocks == 0:
+        self.firstCubeDict[self.firstCube] = True # set the first cube to True
+      elif self.numOfBlocks == 1:
+        self.firstCubeDict[self.firstCube] = False # set the first cube to False
+        self.secondCubeDict[self.secondCube] = True # set the second cube to True
+      elif self.numOfBlocks == 2:
+        self.secondCubeDict[self.secondCube] = False # set the second cube to False
+        self.thirdCubeDict[self.thirdCube] = True # set the third cube to True
 
 
 
@@ -134,10 +155,11 @@ class cubeTracker:
             elif self.targetColour == 'blue':
                 self.ignoreBlue = True
                 print("Blue cube is out of reach")
-            self.approachCubebool, self.checkIfInWorkspace = False, False
+            self.approachCubeBool, self.checkIfInWorkspace = False, False
             self.beginDetection, self.scanningBool = True, True
           
-        if self.approachCubebool == True:
+        if self.approachCubeBool == True:
+          print("THIS IS WORKING")
           if abs(self.targetArea)<130000 and abs(self.targetArea)>10000:  
             if self.jointPose[3] > 1.90: 
 
@@ -153,7 +175,7 @@ class cubeTracker:
 
         # if the target area is greater than 130000, initiate pick procedure and perform IK
         if abs(self.targetArea)>130000: 
-          self.pickBlock = True 
+          self.pickBlockBool = True 
 
 
   def pickupBlock(self):
@@ -167,6 +189,10 @@ class cubeTracker:
   def placeBlock(self): 
     print("Placing block...")
     # TODO: Implement place procedure
+    # JOINTS: -1.550, 0.015, -1.300, 1.600
+    # putdown first block: -1.550, -0.400, 0.900, -0.200
+    # putdown second block: -1.550, -0.550, 0.900, -0.200
+    # putdown third block: -1.550, -0.650, 0.750, -0.150
       
 
 #TODO:
@@ -179,8 +205,8 @@ class cubeTracker:
             self.jointRequest.position[3]=self.jointPose[3]-(0.15)
 
       # Extremely simple - aim towards the target using joints [0] and [3]
-      if (abs(self.targetY-0.5)>0.025):
-        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
+      if (abs(self.targetY-0.2)>0.025):
+        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.2)
 
       if (abs(self.targetX-0.5)>0.1):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
@@ -206,7 +232,7 @@ class cubeTracker:
     coY=[]
     cube_colour=[]
 
-    # Get the red cubes
+    # Get the cubes
     for c in range(len(data.cubes)):
       # if (data.cubes[c].cube_colour=='red'):
       area.append(data.cubes[c].area)
@@ -243,10 +269,40 @@ def main(args):
 
       if Tracker.scanningBool == True:
         Tracker.scanForCubes(Tracker.joint1)
+        Tracker.joint1 += 0.1
         if Tracker.joint1 >= 0.25:
           Tracker.joint1 = -0.3
+      
+      elif Tracker.pickBlockBool == False:
+        Tracker.aimCamera() 
+        rospy.sleep(1)
+        Tracker.approachCube()
+      if Tracker.pickBlockBool == True and Tracker.placeBlockBool == False:
+        Tracker.pickupBlock()
 
-      Tracker.aimCamera() # This is the actual code which controls the robot
+      if Tracker.placeBlockBool == True:
+        Tracker.placeBlock()
+        Tracker.pickBlockBool, Tracker.placeBlockBool = False, False
+        Tracker.firstCubeDict[Tracker.firstCube] = False # set the first cube to False
+        Tracker.secondCubeDict[Tracker.secondCube] = True # set the second cube to True
+        Tracker.thirdCubeDict[Tracker.thirdCube] = False # set the third cube to False
+        Tracker.numOfBlocks += 1
+
+        if Tracker.numOfBlocks == 2:
+          Tracker.firstCubeDict[Tracker.firstCube] = False # set the first cube to False
+          Tracker.secondCubeDict[Tracker.secondCube] = False # set the second cube to False
+          Tracker.thirdCubeDict[Tracker.thirdCube] = True # set the third cube to True
+
+        if Tracker.numOfBlocks == 3:
+          break
+
+
+      
+      
+
+        
+
+
   except KeyboardInterrupt:
     print("Shutting down")
 
