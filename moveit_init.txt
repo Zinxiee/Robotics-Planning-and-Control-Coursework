@@ -1,0 +1,18 @@
+Robot Initialisation Procedure:
+T1:
+ssh wolfsonbot@10.0.0.39
+wolfsonbot
+roscore
+
+T2:
+ssh wolfsonbot@10.0.0.39
+wolfsonbot
+roslaunch open_manipulator_controller open_manipulator_controller.launch usb_port:=/dev/ttyACM0 baud_rate:=1000000
+
+T3: (CAMERA)
+ssh wolfsonbot@10.0.0.39
+wolfsonbot
+roslaunch usb_cam usb_cam-test.launch
+
+T4: 
+roslaunch open_manipulator_config move_group.launch
