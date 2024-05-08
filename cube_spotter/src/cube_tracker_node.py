@@ -68,31 +68,13 @@ class cubeTracker:
     self.numOfBlocks = 0 # counter for number of blocks to place
 
 
-    ## EXAMPLE POSES - Start by moving the robot to some example positions, and use the gripper
+    ## INIT POSES - show that the program has started
 
     # Send the robot to "zero"
-    self.jointRequest=JointPosition()
-    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
-    self.jointRequest.position=[0.0,0.0,0.0,0.0]
-    self.setPose(str(),self.jointRequest,1.0)
-
-    rospy.sleep(1) # Wait for the arm to stand up
-
-    # Open the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[0.01]# 0.01 represents open
-    self.setGripper(str(),self.gripperRequest,1.0)
-
-    rospy.sleep(1) # Wait for the gripper to open
-
-    # Close the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[-0.01]# -0.01 represents closed
-    self.setGripper(str(),self.gripperRequest,1.0)
-
-    rospy.sleep(1) # Wait for the gripper to close
+    # self.jointRequest=JointPosition()
+    # self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+    # self.jointRequest.position=[0.0,0.0,0.0,0.0]
+    # self.setPose(str(),self.jointRequest,1.0)
 
     # Send the robot "home"
     self.jointRequest=JointPosition()
@@ -102,7 +84,23 @@ class cubeTracker:
 
     rospy.sleep(1) # Wait for the arm to stand up
 
-    # As the last movement called was the arm, we dont update the request again below, but it would be necessary if switching between the arm and the gripper.
+    # Close the gripper
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[-0.01]# -0.01 represents closed
+    self.setGripper(str(),self.gripperRequest,1.0)
+
+    rospy.sleep(1) # Wait for the gripper to close
+
+    # Open the gripper
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[0.01]# 0.01 represents open
+    self.setGripper(str(),self.gripperRequest,1.0)
+
+    rospy.sleep(1) # Wait for the gripper to open
+
+    # NOTE: As the last movement called was the arm, we dont update the request again below, but it would be necessary if switching between the arm and the gripper.
 
 
   # Get the robot's joint positions
@@ -143,38 +141,45 @@ class cubeTracker:
 
 
   def approachCube(self):
-    print("Approaching cube...")
+    self.approachCubeBool = True
     if self.readyToMove == True: # If the robot state is not moving
         if self.checkIfInWorkspace == True and abs(self.targetArea) < 10000:
-            if self.targetColour == 'red':
-                self.ignoreRed = True
-                print("Red cube is out of reach")
-            elif self.targetColour == 'yellow':
-                self.ignoreYellow = True
-                print("Yellow cube is out of reach")
-            elif self.targetColour == 'blue':
-                self.ignoreBlue = True
-                print("Blue cube is out of reach")
+        #     if len(self.targetColour) == 0:
+        #         self.beginDetection, self.scanningBool = True, True
+        #         pass
+        #     elif self.targetColour == 'red':
+        #         self.ignoreRed = True
+        #         print("Red cube is out of reach")
+        #     elif self.targetColour == 'yellow':
+        #         self.ignoreYellow = True
+        #         print("Yellow cube is out of reach")
+        #     elif self.targetColour == 'blue':
+        #         self.ignoreBlue = True
+        #         print("Blue cube is out of reach")
+            
+            self.targetArea = 0 # wipe target area variable
             self.approachCubeBool, self.checkIfInWorkspace = False, False
             self.beginDetection, self.scanningBool = True, True
           
         if self.approachCubeBool == True:
-          print("THIS IS WORKING")
-          if abs(self.targetArea)<130000 and abs(self.targetArea)>10000:  
+          print("Approaching cube...")
+          if abs(self.targetArea) < 30000 and abs(self.targetArea) > 10000:  
             if self.jointPose[3] > 1.90: 
 
               self.jointRequest.position[1]=(self.jointPose[1]-(0.1)) 
               self.jointRequest.position[2]=(self.jointPose[2]+(0.1)) 
               self.jointRequest.position[3]=self.jointPose[3]+(0.1)  
+
             try:  
-              self.jointRequest.position[1]=(self.jointPose[1]+(0.2))
+              self.jointRequest.position[1]=(self.jointPose[1]+(0.15))
               self.jointRequest.position[2]=(self.jointPose[2]-(0.1))
               self.jointRequest.position[3]=self.jointPose[3]-(0.05) 
-            except:   
-              self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
 
-        # if the target area is greater than 130000, initiate pick procedure and perform IK
-        if abs(self.targetArea)>130000: 
+            except:   
+              self.jointRequest.position[1]=(self.jointPose[1]+(0.1)) 
+
+        # if the target area is greater than 30000, initiate pick procedure and perform IK
+        if abs(self.targetArea) > 30000: 
           self.pickBlockBool = True 
 
 
@@ -187,26 +192,63 @@ class cubeTracker:
 
   
   def placeBlock(self): 
-    print("Placing block...")
-    # TODO: Implement place procedure
-    if self.numOfBlocks == 1:
-      self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15]
+    print("Placing procedure...")
+
+     # Open the gripper
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[0.01]# 0.01 represents open
+    self.setGripper(str(),self.gripperRequest,1.0)
+
+    rospy.sleep(2) # Wait for the gripper to open
+
+    # Close the gripper
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[-0.01]# -0.01 represents closed
+    self.setGripper(str(),self.gripperRequest,1.0)
+
+    rospy.sleep(2) # Wait for the gripper to close
+
+    '''
+    JOINTS NEED RECONFIGURATION
+    -1.550, -0.550, 0.2, 0.15 #clearing space
+    -1.550, -0.400, 0.85, -0.200 # stack first block
+    -1.550, -0.550, 0.900, -0.200 # stack second block
+    -1.550, -0.650, 0.750, -0.150 # stack third block
+    '''
+
+
+    # Clearing procedure:
+    if self.numOfBlocks > 0:
+      self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)      
-      self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
+      self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15] # move joint 1 to place position 
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
-      self.jointRequest.position=[-1.550, -0.400, 0.9, -0.200]
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
-    # JOINTS: -1.550, 0.015, -1.300, 1.600
-    # putdown first block: -1.550, -0.400, 0.900, -0.200
-    # putdown second block: -1.550, -0.550, 0.900, -0.200
-    # putdown third block: -1.550, -0.650, 0.750, -0.150
-    # Clearing space: -1.550, -0.550, 0.2, 0.15
 
-    # General procedure for releasing block and preventing knocking over blocks
-    self.gripperRequest.position=[-0.01]# -0.01 for closed
+    if self.numOfBlocks == 1:
+      print("Placing first block...")
+      self.jointRequest.position=[-1.550, -0.100, 0.04, 0.98] # stack first block
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+    if self.numOfBlocks == 2:
+      print("Placing second block...")
+      self.jointRequest.position=[-1.550, -0.550, 0.900, -0.200] # stack second block
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+    if self.numOfBlocks == 3:
+      print("Placing third block...")
+      self.jointRequest.position=[-1.550, -0.650, 0.750, -0.150] # stack third block
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+
+    # General procedure for releasing block and clearing the stack to prevent knocking over of blocks
+    self.gripperRequest.position=[0.01]# 0.01 for open
     self.setGripper(str(),self.gripperRequest,1.0)
     rospy.sleep(2)
     self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
@@ -221,18 +263,19 @@ class cubeTracker:
       if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
             self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
             self.jointRequest.position[2]=(self.jointPose[2]+(0.1))
-            self.jointRequest.position[3]=self.jointPose[3]-(0.15)
+            self.jointRequest.position[3]=(self.jointPose[3]-(0.15))
 
       # Extremely simple - aim towards the target using joints [0] and [3]
-      if (abs(self.targetY-0.2)>0.025):
-        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.2)
+      if (abs(self.targetY-0.5)>0.02):
+        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
 
       if (abs(self.targetX-0.5)>0.1):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
 
       # check if the target size is over a certain threshold, if so do IK procedure #TODO
-      if self.targetArea>30000:
+      if self.targetArea>30000 and abs(self.targetX-0.5)<0.1 and abs(self.targetY-0.5)<0.1: #check if target area is above 30000 and that the target is centred
         print(f'{self.targetArea} -> GREATER THAN 30000: NOW PERFORM IK PROCEDURE')
+        self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
       else:
         print(self.targetArea)
 
@@ -252,12 +295,20 @@ class cubeTracker:
     cube_colour=[]
 
     # Get the cubes
-    for c in range(len(data.cubes)):
-      # if (data.cubes[c].cube_colour=='red'):
-      area.append(data.cubes[c].area)
-      coX.append(data.cubes[c].normalisedCoordinateX)
-      coY.append(data.cubes[c].normalisedCoordinateY)
-      cube_colour.append(data.cubes[c].cube_colour)
+    if self.beginDetection == True:
+      for c in range(len(data.cubes)):
+        if self.ignoreRed == True and data.cubes[c].cube_colour == 'red':
+          continue
+        if self.ignoreYellow == True and data.cubes[c].cube_colour == 'yellow':
+          continue
+        if self.ignoreBlue == True and data.cubes[c].cube_colour == 'blue':
+          continue
+        else:
+          # if (data.cubes[c].cube_colour=='red'):
+          area.append(data.cubes[c].area)
+          coX.append(data.cubes[c].normalisedCoordinateX)
+          coY.append(data.cubes[c].normalisedCoordinateY)
+          cube_colour.append(data.cubes[c].cube_colour)
       
     
     # Find the biggest cube
@@ -270,7 +321,8 @@ class cubeTracker:
     else: # If you dont find a target, report the centre of the image to keep the camera still
       self.targetX=0.5
       self.targetY=0.5
-
+    
+    
 # Main 
 def main(args):
   # firstCube = input("Stacking Order: (Enter 'r', 'y', or 'b')\nFirst Cube: ")
@@ -326,7 +378,12 @@ def main(args):
     print("Shutting down")
 
 if __name__ == '__main__':
-    # main(sys.argv)
-    Test = cubeTracker()
-    Test.numOfBlocks = 1
-    Test.placeBlock()
+    main(sys.argv)
+    
+    # Test = cubeTracker()
+    # Test.numOfBlocks = 1
+    # Test.placeBlock()
+    # Test.numOfBlocks = 2
+    # Test.placeBlock()
+    # Test.numOfBlocks = 3
+    # Test.placeBlock()

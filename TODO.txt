@@ -1,4 +1,4 @@
-# TODO: rewrite search as search for cubes, rewrite centralise as aimcamera
+
 # TODO: distance finder
 
 work out cube xyz and w for orientation. give that to moveit kinematic solver (or roboticstoolbox if need be)

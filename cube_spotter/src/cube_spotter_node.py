@@ -15,9 +15,13 @@ import numpy as np;
 import imutils
 from imutils import paths
 
-knownDistance = 9.9 # inches
-knownWidth = 1.25 # inches - if upwards
-focalLength = 652.224
+# knownDistance = 9.9 # inches
+# knownWidth = 1.25 # inches - if upwards
+knownDistance = 251 # mm
+
+knownWidth = 58 # mm - if upwards
+
+focalLength = 652.224 # Worked out from camera calibration
 # knownWidth = 2.25 # inches - if sideways
 
 class cube:
@@ -70,6 +74,9 @@ def mask2box(mask,colour,canvas,minArea):
     box = np.intp(box) #np.intp: Integer used for indexing (same as C ssize_t; normally either int32 or int64)
     cv2.drawContours(canvas, [box], 0, colour)
 
+    print(tempCube.area)
+    cv2.drawContours(canvas, [box], -1, (0, 255, 0), 2)
+
 
   return canvas, cubeList, minRect
 
@@ -117,8 +124,8 @@ class cubeSpotter:
     self.hsvYellowHigh=(100.0000, 255.0000, 255.0000)
 
     # Blue
-    self.hsvBlueLow=(92.0000, 102.0000, 45.0000)
-    self.hsvBlueHigh=(130,225,205)
+    self.hsvBlueLow=(92.0000, 80.0000, 45.0000)
+    self.hsvBlueHigh=(130,255,255)
 
     # Red - wraps around 0, but the red blocks are mostly in the 0-10 range
     self.hsvRedLow1=(0.0000, 92.0000, 42.0000)
@@ -188,15 +195,9 @@ class cubeSpotter:
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
       # focalLength = (boundaryBoxRed[1][0] * knownDistance) / knownWidth
-      inches = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0])
-      #~~~
-      box = cv2.cv.BoxPoints(boundaryBoxRed) if imutils.is_cv2() else cv2.boxPoints(boundaryBoxRed)
-      box = np.int0(box)
-      cv2.drawContours(cv_image, [box], -1, (0, 255, 0), 2)
-      cv2.putText(cv_image, str(inches),
-          (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX,
-          2.0, (0, 255, 0), 3)	  
-      cv2.imshow("image", cv_image)
+      distance = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0]) # in mm
+      cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
+
 
     cv2.imshow("Detected Objects", cv_image)
     cv2.waitKey(3) # This redraws the window
