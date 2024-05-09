@@ -19,9 +19,9 @@ from imutils import paths
 # knownWidth = 1.25 # inches - if upwards
 knownDistance = 251 # mm
 
-knownWidth = 58 # mm - if upwards
+knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE PIXEL WIDTH TO HEIGHT)
 
-focalLength = 652.224 # Worked out from camera calibration
+focalLength = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
 # knownWidth = 2.25 # inches - if sideways
 
 class cube:
@@ -44,7 +44,7 @@ class cube:
 def mask2box(mask,colour,canvas,minArea):
   
   # uncomment to see the masks:
-  # cv2.imshow(f'Mask - {colour}', mask) # This is the mask that is used to find the contours
+  cv2.imshow(f'Mask - {colour}', mask) # This is the mask that is used to find the contours
 
   # convert image into contours
   contours, hierachy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
