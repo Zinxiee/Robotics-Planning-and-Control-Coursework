@@ -14,6 +14,7 @@ from cv_bridge import CvBridge, CvBridgeError
 import numpy as np;
 import imutils
 from imutils import paths
+import depthFinder
 
 # knownDistance = 9.9 # inches
 # knownWidth = 1.25 # inches - if upwards
@@ -23,6 +24,9 @@ knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE P
 
 focalLength = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
 # knownWidth = 2.25 # inches - if sideways
+
+# depthFinder = depthFinder.DepthFinder(320, 240)
+# rospy.wait_for_message("/usb_cam/image_raw", Image)
 
 class cube:
   def __init__(self):
@@ -44,7 +48,7 @@ class cube:
 def mask2box(mask,colour,canvas,minArea):
   
   # uncomment to see the masks:
-  cv2.imshow(f'Mask - {colour}', mask) # This is the mask that is used to find the contours
+  # cv2.imshow(f'Mask - {colour}', mask) # This is the mask that is used to find the contours
 
   # convert image into contours
   contours, hierachy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)

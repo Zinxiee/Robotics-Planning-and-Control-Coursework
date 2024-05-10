@@ -76,29 +76,31 @@ class cubeTracker:
     # self.jointRequest.position=[0.0,0.0,0.0,0.0]
     # self.setPose(str(),self.jointRequest,1.0)
 
-    # Send the robot "home"
-    self.jointRequest=JointPosition()
-    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
-    self.jointRequest.position=[0.0,-1.05,0.357,0.703]
-    self.setPose(str(),self.jointRequest,1.0) # this sets the joint angle request in a given time, in seconds
+    # toggle these poses
+    if 1:
+      # Send the robot "home"
+      self.jointRequest=JointPosition()
+      self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+      self.jointRequest.position=[0.0,-1.05,0.357,0.703]
+      self.setPose(str(),self.jointRequest,1.0) # this sets the joint angle request in a given time, in seconds
 
-    rospy.sleep(1) # Wait for the arm to stand up
+      rospy.sleep(1) # Wait for the arm to stand up
 
-    # Close the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[-0.01]# -0.01 represents closed
-    self.setGripper(str(),self.gripperRequest,1.0)
+      # Close the gripper
+      self.gripperRequest=JointPosition()
+      self.gripperRequest.joint_name=["gripper"]  
+      self.gripperRequest.position=[-0.01]# -0.01 represents closed
+      self.setGripper(str(),self.gripperRequest,1.0)
 
-    rospy.sleep(1) # Wait for the gripper to close
+      rospy.sleep(1) # Wait for the gripper to close
 
-    # Open the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[0.01]# 0.01 represents open
-    self.setGripper(str(),self.gripperRequest,1.0)
+      # Open the gripper
+      self.gripperRequest=JointPosition()
+      self.gripperRequest.joint_name=["gripper"]  
+      self.gripperRequest.position=[0.01]# 0.01 represents open
+      self.setGripper(str(),self.gripperRequest,1.0)
 
-    rospy.sleep(1) # Wait for the gripper to open
+      rospy.sleep(1) # Wait for the gripper to open
 
     # NOTE: As the last movement called was the arm, we dont update the request again below, but it would be necessary if switching between the arm and the gripper.
 
@@ -190,6 +192,21 @@ class cubeTracker:
     #TODO: THIS IS WHERE THE PICKUP PROCEDURE WILL BE IMPLEMENTED
     # Perform IK to pick up the block
 
+    # Place block in known orientation for correct stacking procedure: #TODO
+    # place block at known location
+    self.jointRequest=JointPosition()
+    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+    self.jointRequest.position=[self.jointPose[0], self.jointPose[1] - 0.85, self.jointPose[2] + 0.6, self.jointPose[3] + 0.333] # or 0.3, -0.82, 1.45, 0.29
+    self.setPose(str(),self.jointRequest,1.0)
+    rospy.sleep(2)
+
+    # Open the gripper
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[0.01]# 0.01 represents open
+    self.setGripper(str(),self.gripperRequest,1.0)
+    rospy.sleep(2)
+
   
   def placeBlock(self): 
     print("Placing procedure...")
@@ -256,7 +273,6 @@ class cubeTracker:
     rospy.sleep(2)
       
 
-#TODO:
   # Using the data from all the subscribers, call the robot's services to move the end effector
   def aimCamera(self):
     if self.readyToMove==True: # If the robot state is not moving
@@ -366,11 +382,6 @@ def main(args):
 
         if Tracker.numOfBlocks == 3:
           break
-
-
-      
-      
-
         
 
 
@@ -381,9 +392,12 @@ if __name__ == '__main__':
     main(sys.argv)
     
     # Test = cubeTracker()
+
     # Test.numOfBlocks = 1
     # Test.placeBlock()
     # Test.numOfBlocks = 2
     # Test.placeBlock()
     # Test.numOfBlocks = 3
     # Test.placeBlock()
+
+    # Test.pickupBlock()

@@ -9,95 +9,108 @@ import cv2
 from cv2 import reprojectImageTo3D
 
 
-# load pipe
-pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-small-hf")
+class DepthFinder():
+    '''
+    This class should give the X, Y, Z coords of the point in the cams coord system. 
+    The X-axis points forward from the camera, the Y-axis points to the left of the camera, and the Z-axis points up from the camera.
+    The origin of the camera's coordinate system is at the optical center of the camera.
+    '''
+    
+    def __init__(self, pxl_x = None, pxl_y = None):
+    # load pipe
+        self.pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-small-hf")
 
-# focal lengths in x and y direction
-fx = 651.760354
-fy = 652.707229
-# optical center in x and y direction
-cx = 297.798112
-cy = 211.686368
+        # pixel coords of point we want to find XYZ coords for (u in terms of x-axis, v in terms of y-axis)
+        self.u, self.v = pxl_x, pxl_y
 
-camera_matrix = np.array([[651.760354, 0.000000, 297.798112],   
-                [0.000000, 652.707229, 211.686368],
-                [0.000000, 0.000000, 1.000000]])
+        # focal lengths in x and y direction
+        self.fx = 651.760354
+        self.fy = 652.707229
+        # optical center in x and y direction
+        self.cx = 297.798112
+        self.cy = 211.686368
 
-projection = np.array([[669.932312, 0.000000, 291.750528, 0.000000],
-                       [0.000000, 671.071350, 206.404042, 0.000000],
-                       [0.000000, 0.000000, 1.000000, 0.000000]])
+        self.camera_matrix = np.array([[651.760354, 0.000000, 297.798112],   
+                        [0.000000, 652.707229, 211.686368],
+                        [0.000000, 0.000000, 1.000000]])
 
-# Q = np.array([[1, 0, 0, -width / 2.0],
-#               [0, -1, 0, height / 2.0],
-#               [0, 0, 0, -focal_length],  # focal_length should be in pixel units
-#               [0, 0, 1, 0]])
+        self.projection = np.array([[669.932312, 0.000000, 291.750528, 0.000000],
+                            [0.000000, 671.071350, 206.404042, 0.000000],
+                            [0.000000, 0.000000, 1.000000, 0.000000]])
 
-'''
-This code should give the X, Y, Z coords of the point in the cams coord system. 
-The Z-axis points forward from the camera, the X-axis points to the right of the camera, and the Y-axis points down from the camera.
-The origin of the camera's coordinate system is at the optical center of the camera.
-'''
+        # Q = np.array([[1, 0, 0, -width / 2.0],
+        #               [0, -1, 0, height / 2.0],
+        #               [0, 0, 0, -focal_length],  # focal_length should be in pixel units
+        #               [0, 0, 1, 0]])
 
+        # Create a CvBridge object for converting ROS images to OpenCV images
+        self.bridge = CvBridge()
 
+        # Subscribe to the camera image topic
+        image_sub = rospy.Subscriber("/usb_cam/image_raw", Image, self.image_callback)
 
-# Create a CvBridge object for converting ROS images to OpenCV images
-bridge = CvBridge()
+    def image_callback(self, msg):
+        # Convert the ROS image message to an OpenCV image
+        self.cv_image = self.bridge.imgmsg_to_cv2(msg, "bgr8")
 
-def image_callback(msg):
-    # Convert the ROS image message to an OpenCV image
-    cv_image = bridge.imgmsg_to_cv2(msg, "bgr8")
+        # load image
+        # url = 'http://images.cocodataset.org/val2017/000000039769.jpg'
+        # image = Image.open(requests.get(url, stream=True).raw)
+        # image = Image.open('cube_spotter/src/images/image.png')
 
-    # load image
-    # url = 'http://images.cocodataset.org/val2017/000000039769.jpg'
-    # image = Image.open(requests.get(url, stream=True).raw)
-    # image = Image.open('cube_spotter/src/images/image.png')
+        # Convert the OpenCV image to a PIL image
+        self.pil_image = Im.fromarray(self.cv_image)
 
-    # Convert the OpenCV image to a PIL image
-    pil_image = Im.fromarray(cv_image)
+        # inference
+        self.depth = self.pipe(self.pil_image)["depth"]
 
-    # inference
-    depth = pipe(pil_image)["depth"]
-
-    # Convert the PIL image back to an OpenCV image
-    cv_depth_map = np.array(depth)
-    # print(cv_depth_map[100][100])
-    colored_depth_map = cv2.applyColorMap(cv_depth_map, cv2.COLORMAP_INFERNO)
+        # Convert the PIL image back to an OpenCV image
+        self.cv_depth_map = np.array(self.depth)
+        # print(cv_depth_map[100][100])
+        self.colored_depth_map = cv2.applyColorMap(self.cv_depth_map, cv2.COLORMAP_INFERNO)
 
 
-    height, width = cv_depth_map.shape
-    center_distance = cv_depth_map[height // 2, width // 2]
-    print("Distance at center:", center_distance)
+        self.height, self.width = self.cv_depth_map.shape
+        center_distance = self.cv_depth_map[self.height // 2, self.width // 2]
+        print("Distance at center:", center_distance)
 
-    # pixel coords of point we want to find XYZ coords for
-    u, v = width // 2, height // 2
+        # pixel coords of point we want to find XYZ coords for
+        if self.u is None and self.v is None:
+            self.u, self.v = self.width // 2, self.height // 2
 
-    # Get the depth (Z-coordinate) from the depth map 
-    Z = cv_depth_map[v, u]
+        # Get the depth (Z-coordinate) from the depth map 
+        X = self.cv_depth_map[self.v, self.u]
 
-    # Calculate the X and Y coordinates (based on pixel coords and depth)
-    X = (u - cx) * Z / fx
-    Y = (v - cy) * Z / fy
+        # Calculate the X and Y coordinates (based on pixel coords and depth)
+        Y = (self.u - self.cx) * X / self.fx
+        Z = (self.v - self.cy) * X / self.fy
 
-    print(f"X: {X}, Y: {Y}, Z: {Z}")
+        print(f"X: {X}, Y: {Y}, Z: {Z}")
 
-    # Reproject image to 3D
-    # points_3D = reprojectImageTo3D(cv_depth_map, projection)
-    # # Get 3D coordinates of a point
-    # x, y, z = points_3D[y, x]
+        # Reproject image to 3D
+        # points_3D = reprojectImageTo3D(cv_depth_map, projection)
+        # # Get 3D coordinates of a point
+        # x, y, z = points_3D[y, x]
 
-    # Save the image
-    cv2.imwrite('cube_spotter/src/images/image.png', cv_image)
-    cv2.imwrite('cube_spotter/src/images/depth.png', cv_depth_map)
-    cv2.imwrite('cube_spotter/src/images/colored_depth.png', colored_depth_map)
+        # Save the image
+        cv2.imwrite('cube_spotter/src/images/image.png', self.cv_image)
+        cv2.imwrite('cube_spotter/src/images/depth.png', self.cv_depth_map)
+        cv2.imwrite('cube_spotter/src/images/colored_depth.png', self.colored_depth_map)
+
+        return X, Y, Z
 
 def main():
     rospy.init_node('image_saver')
+    
+    # Create an instance of DepthFinder
+    depth_finder = DepthFinder()
+    # depth_finder.__init__()
 
-    # Subscribe to the camera image topic
-    image_sub = rospy.Subscriber("/usb_cam/image_raw", Image, image_callback)
 
-    # Spin until the node is stopped
-    rospy.spin()
+    # wait for messages
+    rospy.wait_for_message("/usb_cam/image_raw", Image)
+    # rospy.spin()
+
 
 
 
