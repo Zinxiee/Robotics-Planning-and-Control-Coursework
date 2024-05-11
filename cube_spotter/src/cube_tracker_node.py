@@ -19,6 +19,10 @@ from open_manipulator_msgs.srv import SetJointPosition
 from open_manipulator_msgs.srv import GetJointPosition
 
 
+# FOR IK:
+# set_position = rospy.ServiceProxy(servicename, setkinematicspose)
+
+
 class cubeTracker:
 
   def __init__(self, firstCube='r', secondCube='y', thirdCube='b'):

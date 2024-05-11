@@ -20,7 +20,8 @@ import depthFinder
 # knownWidth = 1.25 # inches - if upwards
 knownDistance = 251 # mm
 
-knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE PIXEL WIDTH TO HEIGHT)
+# knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE PIXEL WIDTH TO HEIGHT)
+knownHeight = 58 # mm - if upwards
 
 focalLength = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
 # knownWidth = 2.25 # inches - if sideways
@@ -85,8 +86,8 @@ def mask2box(mask,colour,canvas,minArea):
   return canvas, cubeList, minRect
 
 # calculate the distance from the camera to the object
-def distanceToCamera(knownWidth, focalLength, pixelWidth): # pixelWidth is the width of the object in pixels  
-	return (knownWidth * focalLength) / pixelWidth # return distance from marker to camera
+def distanceToCamera(knownHeight, focalLength, pixelWidth): # pixelWidth is the height of the object in pixels  
+	return (knownHeight * focalLength) / pixelWidth # return distance from marker to camera
 
 # Image erosion (remove edge of shapes and small blobs)
 def erode(image,erosion_size):
@@ -192,6 +193,8 @@ class cubeSpotter:
     canvas,cubeListRed, boundaryBoxRed = mask2box(dilatedMaskRed,(0,0,255),canvas,minArea)
     canvas,cubeListBlue, boundaryBoxBlue = mask2box(dilatedMaskBlue,(255,0,0),canvas,minArea)
     canvas,cubeListYellow, boundaryBoxYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
+
+    # rBoxCentre, (rBoxWidth, rBoxHeight), rBoxAngle = boundaryBoxRed
     ####
     cv_image[240,320] = [0,255,0]
     ####
@@ -199,7 +202,7 @@ class cubeSpotter:
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
       # focalLength = (boundaryBoxRed[1][0] * knownDistance) / knownWidth
-      distance = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0]) # in mm
+      distance = distanceToCamera(knownHeight, focalLength, boundaryBoxRed[1][1]) # in mm
       cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
 
 

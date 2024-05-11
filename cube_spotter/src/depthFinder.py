@@ -16,9 +16,9 @@ class DepthFinder():
     The origin of the camera's coordinate system is at the optical center of the camera.
     '''
     
-    def __init__(self, pxl_x = None, pxl_y = None):
-    # load pipe
-        self.pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-small-hf")
+    def __init__(self, pipe, pxl_x = None, pxl_y = None):
+        # load pipe
+        self.pipe = pipe
 
         # pixel coords of point we want to find XYZ coords for (u in terms of x-axis, v in terms of y-axis)
         self.u, self.v = pxl_x, pxl_y
@@ -30,6 +30,9 @@ class DepthFinder():
         self.cx = 297.798112
         self.cy = 211.686368
 
+        self.focal_length = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
+
+
         self.camera_matrix = np.array([[651.760354, 0.000000, 297.798112],   
                         [0.000000, 652.707229, 211.686368],
                         [0.000000, 0.000000, 1.000000]])
@@ -40,7 +43,7 @@ class DepthFinder():
 
         # Q = np.array([[1, 0, 0, -width / 2.0],
         #               [0, -1, 0, height / 2.0],
-        #               [0, 0, 0, -focal_length],  # focal_length should be in pixel units
+        #               [0, 0, 0, -self.focal_length],  # focal_length should be in pixel units
         #               [0, 0, 1, 0]])
 
         # Create a CvBridge object for converting ROS images to OpenCV images
@@ -61,22 +64,26 @@ class DepthFinder():
         # Convert the OpenCV image to a PIL image
         self.pil_image = Im.fromarray(self.cv_image)
 
-        # inference
-        self.depth = self.pipe(self.pil_image)["depth"]
+        self.predictions = self.pipe(self.pil_image)
+        self.depth = self.predictions["depth"] # 'depth' is a PIL image which visualises the depth estimation result
+        self.predicted_depth = self.predictions["predicted_depth"] # 'predicted_depth' is a tensor. It's values are depth in metres for each pixel.
+
+        _, height, width = self.predicted_depth.shape
+        print("Central value of predicted_depth:", self.predicted_depth[0][height // 2][width // 2])
+
+        height, width = self.depth.size
+        print("Central value of depth:", self.depth.getpixel((height // 2, width // 2)))
+
+        # print(self.predicted_depth.shape, self.depth.size, self.pil_image.size)
 
         # Convert the PIL image back to an OpenCV image
         self.cv_depth_map = np.array(self.depth)
         # print(cv_depth_map[100][100])
         self.colored_depth_map = cv2.applyColorMap(self.cv_depth_map, cv2.COLORMAP_INFERNO)
 
-
-        self.height, self.width = self.cv_depth_map.shape
-        center_distance = self.cv_depth_map[self.height // 2, self.width // 2]
-        print("Distance at center:", center_distance)
-
         # pixel coords of point we want to find XYZ coords for
         if self.u is None and self.v is None:
-            self.u, self.v = self.width // 2, self.height // 2
+            self.u, self.v = width // 2, height // 2
 
         # Get the depth (Z-coordinate) from the depth map 
         X = self.cv_depth_map[self.v, self.u]
@@ -87,10 +94,18 @@ class DepthFinder():
 
         print(f"X: {X}, Y: {Y}, Z: {Z}")
 
+
         # Reproject image to 3D
-        # points_3D = reprojectImageTo3D(cv_depth_map, projection)
-        # # Get 3D coordinates of a point
-        # x, y, z = points_3D[y, x]
+        # http://amroamroamro.github.io/mexopencv/matlab/cv.reprojectImageTo3D.html # for documentation in regards to params!
+        Q = np.array([[1, 0, 0, -width / 2.0],
+        [0, -1, 0, height / 2.0],
+        [0, 0, 0, -self.focal_length],  # focal_length should be in pixel units
+        [0, 0, 1, 0]])
+
+        points_3D = reprojectImageTo3D(self.cv_depth_map, Q)
+        # Get 3D coordinates of a point
+        x, y, z = points_3D[self.v, self.u]
+        print("NEW x, y, z:", x, y, z)
 
         # Save the image
         cv2.imwrite('cube_spotter/src/images/image.png', self.cv_image)
@@ -101,9 +116,18 @@ class DepthFinder():
 
 def main():
     rospy.init_node('image_saver')
-    
+
+    # Model checkpoints:
+    checkpoint = "LiheYoung/depth-anything-small-hf" # seems best for zero-shot depth estimation
+    # checkpoint = "LiheYoung/depth_anything_metric_depth_indoor.pt"
+    # checkpoint = "vinvino02/glpn-nyu"
+    # checkpoint = "Intel/dpt-hybrid-midas"
+
+    # Load the model (we only need to load this once, not every time we get an image)
+    pipe = pipeline(task="depth-estimation", model=checkpoint) 
+
     # Create an instance of DepthFinder
-    depth_finder = DepthFinder()
+    depth_finder = DepthFinder(pipe=pipe)
     # depth_finder.__init__()
 
 
@@ -116,3 +140,11 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+
+'''
+some problems/solutions regarding depth measurements:
+https://github.com/LiheYoung/Depth-Anything/issues/36#issuecomment-1911193147
+https://github.com/LiheYoung/Depth-Anything/issues/36#issuecomment-1911319300
+'''
