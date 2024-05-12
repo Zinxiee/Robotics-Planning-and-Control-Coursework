@@ -12,15 +12,20 @@ from sensor_msgs.msg import JointState
 
 from cube_spotter.msg import cubeData
 from cube_spotter.msg import cubeArray
+# from open_manipulator_msgs import kinematics_pose
 
 from open_manipulator_msgs.msg import OpenManipulatorState
 from open_manipulator_msgs.msg import JointPosition
 from open_manipulator_msgs.srv import SetJointPosition
 from open_manipulator_msgs.srv import GetJointPosition
+from open_manipulator_msgs.srv import GetKinematicsPose
+from open_manipulator_msgs.srv import SetKinematicsPose
 
 
 # FOR IK:
 # set_position = rospy.ServiceProxy(servicename, setkinematicspose)
+
+
 
 
 class cubeTracker:
@@ -41,10 +46,12 @@ class cubeTracker:
     self.image_sub = rospy.Subscriber('states',OpenManipulatorState,self.getStates)
     self.joint_state_sub = rospy.Subscriber('joint_states',JointState,self.getJoints)
     self.moving_sub = rospy.Subscriber('cubes',cubeArray,self.getTarget)
+    # self.kinematics_sub = rospy.Subscriber('goal_task_space_path_position_only', kinematics_pose, self.getKinematics)
 
     # Create the service caller to move the robot
     self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition) # this is used to set a new joint angle request (in xyz)
     self.setGripper = rospy.ServiceProxy('goal_tool_control', SetJointPosition)
+    # self.IK = rospy.Subscriber('goal_task_space_path_position_only', SetKinematicsPose, self.getKinematics)
 
     # Defined variables:
     self.targetArea=0 # set target area to 0
@@ -120,6 +127,17 @@ class cubeTracker:
       self.readyToMove=True
     else:
       self.readyToMove=False
+
+  def getKinematics(self, data):
+    self.kinematics = data.pose
+
+
+########################################################
+  # pose = kinematics_pose()
+  # pose.pose.position.x = 0.0
+  # pose.pose.position.y = 0.0
+  # pose.pose.position.z = 0.0
+  # self.getKinematics(str(), "gripper", pose, 4)
     
 
   
@@ -212,7 +230,7 @@ class cubeTracker:
     rospy.sleep(2)
 
   
-  def placeBlock(self): 
+  def placeBlock(self):  # for stacking blocks
     print("Placing procedure...")
 
      # Open the gripper
@@ -237,6 +255,10 @@ class cubeTracker:
     -1.550, -0.400, 0.85, -0.200 # stack first block
     -1.550, -0.550, 0.900, -0.200 # stack second block
     -1.550, -0.650, 0.750, -0.150 # stack third block
+
+    hannahs thoughts: 
+    
+
     '''
 
 
@@ -393,15 +415,20 @@ def main(args):
     print("Shutting down")
 
 if __name__ == '__main__':
-    main(sys.argv)
+    # main(sys.argv)
     
-    # Test = cubeTracker()
 
-    # Test.numOfBlocks = 1
-    # Test.placeBlock()
-    # Test.numOfBlocks = 2
-    # Test.placeBlock()
-    # Test.numOfBlocks = 3
-    # Test.placeBlock()
+
+    Test = cubeTracker()
+
+    # pose = Test.pose.position
+    # Test.getKinematics(str(), "gripper", pose, 4)
+
+    Test.numOfBlocks = 1
+    Test.placeBlock()
+    Test.numOfBlocks = 2
+    Test.placeBlock()
+    Test.numOfBlocks = 3
+    Test.placeBlock()
 
     # Test.pickupBlock()
