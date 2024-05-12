@@ -7,6 +7,9 @@ import numpy as np
 import requests
 import cv2
 from cv2 import reprojectImageTo3D
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+
 
 
 class DepthFinder():
@@ -71,11 +74,14 @@ class DepthFinder():
         _, height, width = self.predicted_depth.shape
         print("Central value of predicted_depth:", self.predicted_depth[0][height // 2][width // 2])
 
-        height, width = self.depth.size
-        print("Central value of depth:", self.depth.getpixel((height // 2, width // 2)))
-
         # print(self.predicted_depth.shape, self.depth.size, self.pil_image.size)
+        # self.predicted_depth = (self.predicted_depth - self.predicted_depth.min()) / (self.predicted_depth.max() - self.predicted_depth.min()) * 255.0
+        # self.predicted_depth = self.predicted_depth.numpy().astype(np.uint8)
+        # self.predicted_depth = np.squeeze(self.predicted_depth)
+        # height, width = self.predicted_depth.shape
+        # print("Central value of predicted_depth:", self.predicted_depth[height // 2][width // 2])
 
+        height, width = self.depth.size
         # Convert the PIL image back to an OpenCV image
         self.cv_depth_map = np.array(self.depth)
         # print(cv_depth_map[100][100])
@@ -86,7 +92,8 @@ class DepthFinder():
             self.u, self.v = width // 2, height // 2
 
         # Get the depth (Z-coordinate) from the depth map 
-        X = self.cv_depth_map[self.v, self.u]
+        X = self.cv_depth_map[self.v][self.u]
+        X = self.cv_depth_map[240][320]
 
         # Calculate the X and Y coordinates (based on pixel coords and depth)
         Y = (self.u - self.cx) * X / self.fx
@@ -94,18 +101,64 @@ class DepthFinder():
 
         print(f"X: {X}, Y: {Y}, Z: {Z}")
 
+        print(self.cv_depth_map.shape, self.predicted_depth.shape)
+
+
+        # FIND DISTANCE RATIO: (from known distance)
+        table_corner_pxl = (35, 91)
+        table_corner_dist = 0.38 # m
+        pc_corner_pxl = (557, 110)
+        pc_corner_dist = 0.35 # m
+        
+        # Get the depth (Z-coordinate) from the depth map
+        # X_table = self.cv_depth_map[0][table_corner_pxl[1], table_corner_pxl[0]] # y,x ?
+        X_table = self.predicted_depth[0][table_corner_pxl[1]][table_corner_pxl[0]]
+        print(f"xtable: {X_table}")
+        distance_ratio = table_corner_dist / X_table # distance / relative depth
+        print("Distance ratio table: ", distance_ratio)
+        X_table = self.predicted_depth[0][pc_corner_pxl[1]][pc_corner_pxl[0]]
+        print(f"xPC: {X_table}")
+        distance_ratio = pc_corner_dist / X_table # distance / relative depth
+        print("Distance ratio pc: ", distance_ratio)
+
+
+        # centre distance meeasurement:
+        print("Centre distance measurement: ", distance_ratio * X) 
+
 
         # Reproject image to 3D
         # http://amroamroamro.github.io/mexopencv/matlab/cv.reprojectImageTo3D.html # for documentation in regards to params!
-        Q = np.array([[1, 0, 0, -width / 2.0],
-        [0, -1, 0, height / 2.0],
-        [0, 0, 0, -self.focal_length],  # focal_length should be in pixel units
-        [0, 0, 1, 0]])
+        # Q = np.array([[1, 0, 0, -width / 2.0],
+        # [0, -1, 0, height / 2.0],
+        # [0, 0, 0, -self.focal_length],  # focal_length should be in pixel units
+        # [0, 0, 1, 0]])
 
-        points_3D = reprojectImageTo3D(self.cv_depth_map, Q)
-        # Get 3D coordinates of a point
-        x, y, z = points_3D[self.v, self.u]
-        print("NEW x, y, z:", x, y, z)
+        # points_3D = reprojectImageTo3D(self.cv_depth_map, Q)
+
+        # fig = plt.figure()
+
+        # # Create a 3D axis
+        # ax = fig.add_subplot(111, projection='3d')
+
+        # # Reshape points_3D to 2D arrays for x, y, and z coordinates
+        # x = points_3D[:, :, 0].ravel()
+        # y = points_3D[:, :, 1].ravel()
+        # z = points_3D[:, :, 2].ravel()
+
+        # # Plot the points
+        # ax.scatter(x, y, z)
+
+        # # Set labels
+        # ax.set_xlabel('X')
+        # ax.set_ylabel('Y')
+        # ax.set_zlabel('Z')
+
+        # # Show the plot
+        # plt.show()
+
+        # # Get 3D coordinates of a point
+        # x, y, z = points_3D[self.u, self.v]
+        # print("x, y, z:", x, y, z)
 
         # Save the image
         cv2.imwrite('cube_spotter/src/images/image.png', self.cv_image)

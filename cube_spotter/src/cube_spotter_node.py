@@ -16,10 +16,6 @@ import imutils
 from imutils import paths
 import depthFinder
 
-# knownDistance = 9.9 # inches
-# knownWidth = 1.25 # inches - if upwards
-knownDistance = 251 # mm
-
 # knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE PIXEL WIDTH TO HEIGHT)
 knownHeight = 58 # mm - if upwards
 
@@ -79,15 +75,15 @@ def mask2box(mask,colour,canvas,minArea):
     box = np.intp(box) #np.intp: Integer used for indexing (same as C ssize_t; normally either int32 or int64)
     cv2.drawContours(canvas, [box], 0, colour)
 
-    print(tempCube.area)
+    # print(tempCube.area)
     cv2.drawContours(canvas, [box], -1, (0, 255, 0), 2)
 
 
   return canvas, cubeList, minRect
 
 # calculate the distance from the camera to the object
-def distanceToCamera(knownHeight, focalLength, pixelWidth): # pixelWidth is the height of the object in pixels  
-	return (knownHeight * focalLength) / pixelWidth # return distance from marker to camera
+def distanceToCamera(knownHeight, focalLength, pixelHeight): # pixelWidth is the height of the object in pixels  
+	return (knownHeight * focalLength) / pixelHeight # return distance from marker to camera
 
 # Image erosion (remove edge of shapes and small blobs)
 def erode(image,erosion_size):
@@ -201,7 +197,7 @@ class cubeSpotter:
 
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
-      # focalLength = (boundaryBoxRed[1][0] * knownDistance) / knownWidth
+      print(boundaryBoxRed[1][1])
       distance = distanceToCamera(knownHeight, focalLength, boundaryBoxRed[1][1]) # in mm
       cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
 
