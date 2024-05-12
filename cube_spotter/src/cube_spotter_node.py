@@ -16,7 +16,7 @@ import imutils
 from imutils import paths
 import depthFinder
 
-# knownWidth = 58 # mm - if upwards #TODO: CHANGE TO HEIGHT OF CUBE (ALSO CHANGE PIXEL WIDTH TO HEIGHT)
+knownWidth = 31 # mm - if upwards
 knownHeight = 58 # mm - if upwards
 
 focalLength = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
@@ -76,14 +76,14 @@ def mask2box(mask,colour,canvas,minArea):
     cv2.drawContours(canvas, [box], 0, colour)
 
     # print(tempCube.area)
-    cv2.drawContours(canvas, [box], -1, (0, 255, 0), 2)
+    # cv2.drawContours(canvas, [box], -1, (0, 255, 0), 2)
 
 
   return canvas, cubeList, minRect
 
 # calculate the distance from the camera to the object
-def distanceToCamera(knownHeight, focalLength, pixelHeight): # pixelWidth is the height of the object in pixels  
-	return (knownHeight * focalLength) / pixelHeight # return distance from marker to camera
+def distanceToCamera(knownSize, focalLength, pixelSize): # pixelWidth is the height of the object in pixels  
+	return (knownSize * focalLength) / pixelSize # return distance from marker to camera
 
 # Image erosion (remove edge of shapes and small blobs)
 def erode(image,erosion_size):
@@ -191,16 +191,31 @@ class cubeSpotter:
     canvas,cubeListYellow, boundaryBoxYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
 
     # rBoxCentre, (rBoxWidth, rBoxHeight), rBoxAngle = boundaryBoxRed
+
     ####
     cv_image[240,320] = [0,255,0]
     ####
 
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
-      print(boundaryBoxRed[1][1])
-      distance = distanceToCamera(knownHeight, focalLength, boundaryBoxRed[1][1]) # in mm
-      cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
-
+      print(f'Red boundary box: {boundaryBoxRed}')
+      self.distanceRed = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0]) # in mm
+      print(f'RED DISTANCE: {self.distanceRed}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
+    
+    if len(boundaryBoxBlue) > 0:
+      boundaryBoxBlue = max(boundaryBoxBlue)
+      print(f'Blue boundary box: {boundaryBoxBlue}')
+      self.distanceBlue = distanceToCamera(knownWidth, focalLength, boundaryBoxBlue[1][1]) # flipped width and height ?
+      print(f'BLUE DISTANCE: {self.distanceBlue}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
+    
+    if len(boundaryBoxYellow) > 0: 
+      boundaryBoxYellow = max(boundaryBoxYellow)
+      print(f'Yellow boundary box: {boundaryBoxYellow}')
+      self.distanceYellow = distanceToCamera(knownWidth, focalLength, boundaryBoxYellow[1][1]) # flipped width and height ?
+      print(f'YELLOW DISTANCE: {self.distanceYellow}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
 
     cv2.imshow("Detected Objects", cv_image)
     cv2.waitKey(3) # This redraws the window

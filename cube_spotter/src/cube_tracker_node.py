@@ -257,7 +257,8 @@ class cubeTracker:
     -1.550, -0.650, 0.750, -0.150 # stack third block
 
     hannahs thoughts: 
-    
+    the first block should be picked up from the top
+    the next 2 should be from the side
 
     '''
 
@@ -273,7 +274,22 @@ class cubeTracker:
 
     if self.numOfBlocks == 1:
       print("Placing first block...")
-      self.jointRequest.position=[-1.550, -0.100, 0.04, 0.98] # stack first block
+
+      self.jointRequest.position=[0.000, -0.550, 0.2, 0.15] # pick up high
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+      self.jointRequest.position=[0.05, -0.3, 0.7, 1.09] # hold it nicley
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+      #open and close gripper here
+
+      self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2) 
+
+      self.jointRequest.position=[-1.530, 0.220, -0.630, 1.680]  # stack first block, fix this !!!!!
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
 

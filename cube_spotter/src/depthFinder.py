@@ -54,6 +54,16 @@ class DepthFinder():
 
         # Subscribe to the camera image topic
         image_sub = rospy.Subscriber("/usb_cam/image_raw", Image, self.image_callback)
+    
+    def normalize_depth_map(self):
+        # Convert the depth map to a numpy array
+        depth_array = np.array(self.cv_depth_map, dtype=np.float32)
+
+        # Normalize the depth map
+        normalized_depth_map = cv2.normalize(depth_array, None, alpha=0, beta=1, norm_type=cv2.NORM_MINMAX, dtype=cv2.CV_32F)
+
+        # Replace the old depth map with the normalized one
+        self.cv_depth_map = normalized_depth_map
 
     def image_callback(self, msg):
         # Convert the ROS image message to an OpenCV image
