@@ -75,14 +75,14 @@ def mask2box(mask,colour,canvas,minArea):
     box = np.intp(box) #np.intp: Integer used for indexing (same as C ssize_t; normally either int32 or int64)
     cv2.drawContours(canvas, [box], 0, colour)
 
-    # print(tempCube.area)
+    print(tempCube.area)
     # cv2.drawContours(canvas, [box], -1, (0, 255, 0), 2)
 
 
   return canvas, cubeList, minRect
 
 # calculate the distance from the camera to the object
-def distanceToCamera(knownSize, focalLength, pixelSize): # pixelWidth is the height of the object in pixels  
+def distanceToCamera(knownSize, focalLength, pixelSize): # pixelWidth is the width of the object in pixels  
 	return (knownSize * focalLength) / pixelSize # return distance from marker to camera
 
 # Image erosion (remove edge of shapes and small blobs)
@@ -199,21 +199,21 @@ class cubeSpotter:
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
       # print(f'Red boundary box: {boundaryBoxRed}')
-      self.distanceRed = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0]) # in mm
+      self.distanceRed = distanceToCamera(knownWidth, focalLength, min(boundaryBoxRed[1])) # in mm
       print(f'RED DISTANCE: {self.distanceRed}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
     
     if len(boundaryBoxBlue) > 0:
       boundaryBoxBlue = max(boundaryBoxBlue)
       # print(f'Blue boundary box: {boundaryBoxBlue}')
-      self.distanceBlue = distanceToCamera(knownWidth, focalLength, boundaryBoxBlue[1][1]) # flipped width and height ?
+      self.distanceBlue = distanceToCamera(knownWidth, focalLength, min(boundaryBoxBlue[1])) # flipped width and height ?
       print(f'BLUE DISTANCE: {self.distanceBlue}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
     
     if len(boundaryBoxYellow) > 0: 
       boundaryBoxYellow = max(boundaryBoxYellow)
       # print(f'Yellow boundary box: {boundaryBoxYellow}')
-      self.distanceYellow = distanceToCamera(knownWidth, focalLength, boundaryBoxYellow[1][1]) # flipped width and height ?
+      self.distanceYellow = distanceToCamera(knownWidth, focalLength, min(boundaryBoxYellow[1])) # flipped width and height ?
       print(f'YELLOW DISTANCE: {self.distanceYellow}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
 
