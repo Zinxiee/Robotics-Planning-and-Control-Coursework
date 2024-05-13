@@ -12,18 +12,15 @@ from sensor_msgs.msg import JointState
 
 from cube_spotter.msg import cubeData
 from cube_spotter.msg import cubeArray
-# from open_manipulator_msgs import kinematics_pose
 
+from open_manipulator_msgs.msg import KinematicsPose
 from open_manipulator_msgs.msg import OpenManipulatorState
 from open_manipulator_msgs.msg import JointPosition
+
 from open_manipulator_msgs.srv import SetJointPosition
 from open_manipulator_msgs.srv import GetJointPosition
 from open_manipulator_msgs.srv import GetKinematicsPose
 from open_manipulator_msgs.srv import SetKinematicsPose
-
-
-# FOR IK:
-# set_position = rospy.ServiceProxy(servicename, setkinematicspose)
 
 
 
@@ -46,12 +43,13 @@ class cubeTracker:
     self.image_sub = rospy.Subscriber('states',OpenManipulatorState,self.getStates)
     self.joint_state_sub = rospy.Subscriber('joint_states',JointState,self.getJoints)
     self.moving_sub = rospy.Subscriber('cubes',cubeArray,self.getTarget)
-    # self.kinematics_sub = rospy.Subscriber('goal_task_space_path_position_only', kinematics_pose, self.getKinematics)
+    # self.kinematics_sub = rospy.ServiceProxy('goal_task_space_path_position_only', KinematicsPose, self.getKinematics)
 
     # Create the service caller to move the robot
     self.setPose = rospy.ServiceProxy('goal_joint_space_path', SetJointPosition) # this is used to set a new joint angle request (in xyz)
     self.setGripper = rospy.ServiceProxy('goal_tool_control', SetJointPosition)
-    # self.IK = rospy.Subscriber('goal_task_space_path_position_only', SetKinematicsPose, self.getKinematics)
+    self.get_kinematics_pose = rospy.ServiceProxy('get_kinematics_pose', GetKinematicsPose)
+    self.set_kinematics_pose = rospy.ServiceProxy('goal_task_space_path_position_only', SetKinematicsPose) # for IK
 
     # Defined variables:
     self.targetArea=0 # set target area to 0
@@ -116,6 +114,8 @@ class cubeTracker:
     # NOTE: As the last movement called was the arm, we dont update the request again below, but it would be necessary if switching between the arm and the gripper.
 
 
+
+
   # Get the robot's joint positions
   def getJoints(self,data):
     self.jointPose=data.position
@@ -130,14 +130,6 @@ class cubeTracker:
 
   def getKinematics(self, data):
     self.kinematics = data.pose
-
-
-########################################################
-  # pose = kinematics_pose()
-  # pose.pose.position.x = 0.0
-  # pose.pose.position.y = 0.0
-  # pose.pose.position.z = 0.0
-  # self.getKinematics(str(), "gripper", pose, 4)
     
 
   
@@ -207,27 +199,31 @@ class cubeTracker:
           self.pickBlockBool = True 
 
 
-  def pickupBlock(self):
+  def pickupBlock(self): # IK procedure
     print("Picking up block...")
     self.beginDetection = False
     
-    #TODO: THIS IS WHERE THE PICKUP PROCEDURE WILL BE IMPLEMENTED
-    # Perform IK to pick up the block
+
+    self.pose = KinematicsPose()
+    self.pose.pose.position.x = 0.053
+    self.pose.pose.position.y = -0.155
+    self.pose.pose.position.z = 0.170
+    self.set_kinematics_pose(str(), "gripper", self.pose, 1)
 
     # Place block in known orientation for correct stacking procedure: #TODO
     # place block at known location
-    self.jointRequest=JointPosition()
-    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
-    self.jointRequest.position=[self.jointPose[0], self.jointPose[1] - 0.85, self.jointPose[2] + 0.6, self.jointPose[3] + 0.333] # or 0.3, -0.82, 1.45, 0.29
-    self.setPose(str(),self.jointRequest,1.0)
-    rospy.sleep(2)
+    # self.jointRequest=JointPosition()
+    # self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+    # self.jointRequest.position=[self.jointPose[0], self.jointPose[1] - 0.85, self.jointPose[2] + 0.6, self.jointPose[3] + 0.333] # or 0.3, -0.82, 1.45, 0.29
+    # self.setPose(str(),self.jointRequest,1.0)
+    # rospy.sleep(2)
 
-    # Open the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[0.01]# 0.01 represents open
-    self.setGripper(str(),self.gripperRequest,1.0)
-    rospy.sleep(2)
+    # # Open the gripper
+    # self.gripperRequest=JointPosition()
+    # self.gripperRequest.joint_name=["gripper"]  
+    # self.gripperRequest.position=[0.01]# 0.01 represents open
+    # self.setGripper(str(),self.gripperRequest,1.0)
+    # rospy.sleep(2)
 
   
   def placeBlock(self):  # for stacking blocks
@@ -256,9 +252,23 @@ class cubeTracker:
     -1.550, -0.550, 0.900, -0.200 # stack second block
     -1.550, -0.650, 0.750, -0.150 # stack third block
 
-    hannahs thoughts: 
-    the first block should be picked up from the top
-    the next 2 should be from the side
+    
+
+    where to stack the first block:
+    -1.29, 0.28, 0.10, 1.15
+    then make joint 4 = 0 before finding next block
+
+    where to stop with 2nd block:
+    -1.3, 0.1, -0.22, 1.57
+
+    slowly increase joint 2 to 0.255 to stack 2nd block
+    then make joint 4 = 0 before finding next block
+
+    safe space for 3rd stack:
+    -1.3, 0.035, -1.416, 1.794
+    slowly increase joint 2 to 0.255 to stack 2nd block
+    then make joint 4 = 0 before finding next block
+
 
     '''
 
@@ -347,10 +357,11 @@ class cubeTracker:
   def getTarget(self,data):
 
     # track largest object
-    area=[]
+    cube_colour=[]
     coX=[]
     coY=[]
-    cube_colour=[]
+    area=[]
+    distance=[]
 
     # Get the cubes
     if self.beginDetection == True:
@@ -363,19 +374,22 @@ class cubeTracker:
           continue
         else:
           # if (data.cubes[c].cube_colour=='red'):
-          area.append(data.cubes[c].area)
+          cube_colour.append(data.cubes[c].cube_colour)
           coX.append(data.cubes[c].normalisedCoordinateX)
           coY.append(data.cubes[c].normalisedCoordinateY)
-          cube_colour.append(data.cubes[c].cube_colour)
+          area.append(data.cubes[c].area)
+          distance.append(data.cubes[c].distance)
       
     
     # Find the biggest cube
     if (len(area))>0:
       index_max = max(range(len(area)), key=area.__getitem__) # find largest value in the list
+      index_min = min(range(len(distance)), key=distance.__getitem__) # find the smallest value in the list
       self.targetX=coX[index_max]
       self.targetY=coY[index_max]
       self.targetColour=cube_colour[index_max]
       self.targetArea=area[index_max]
+      self.distance = distance[index_min] # find smallest distance
     else: # If you dont find a target, report the centre of the image to keep the camera still
       self.targetX=0.5
       self.targetY=0.5
@@ -440,11 +454,11 @@ if __name__ == '__main__':
     # pose = Test.pose.position
     # Test.getKinematics(str(), "gripper", pose, 4)
 
-    Test.numOfBlocks = 1
-    Test.placeBlock()
-    Test.numOfBlocks = 2
-    Test.placeBlock()
-    Test.numOfBlocks = 3
-    Test.placeBlock()
+    # Test.numOfBlocks = 1
+    # Test.placeBlock()
+    # Test.numOfBlocks = 2
+    # Test.placeBlock()
+    # Test.numOfBlocks = 3
+    # Test.placeBlock()
 
-    # Test.pickupBlock()
+    Test.pickupBlock()

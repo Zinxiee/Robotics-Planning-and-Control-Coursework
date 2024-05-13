@@ -16,8 +16,8 @@ import imutils
 from imutils import paths
 import depthFinder
 
-knownWidth = 31 # mm - if upwards
-knownHeight = 58 # mm - if upwards
+knownWidth = 0.031 # mm - if upwards
+knownHeight = 0.058 # mm - if upwards
 
 focalLength = 652.224 # Worked out from camera calibration (is focal length in pixel units?)
 # knownWidth = 2.25 # inches - if sideways
@@ -198,21 +198,21 @@ class cubeSpotter:
 
     if len(boundaryBoxRed) > 0:
       boundaryBoxRed = max(boundaryBoxRed)
-      print(f'Red boundary box: {boundaryBoxRed}')
+      # print(f'Red boundary box: {boundaryBoxRed}')
       self.distanceRed = distanceToCamera(knownWidth, focalLength, boundaryBoxRed[1][0]) # in mm
       print(f'RED DISTANCE: {self.distanceRed}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)	  
     
     if len(boundaryBoxBlue) > 0:
       boundaryBoxBlue = max(boundaryBoxBlue)
-      print(f'Blue boundary box: {boundaryBoxBlue}')
+      # print(f'Blue boundary box: {boundaryBoxBlue}')
       self.distanceBlue = distanceToCamera(knownWidth, focalLength, boundaryBoxBlue[1][1]) # flipped width and height ?
       print(f'BLUE DISTANCE: {self.distanceBlue}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
     
     if len(boundaryBoxYellow) > 0: 
       boundaryBoxYellow = max(boundaryBoxYellow)
-      print(f'Yellow boundary box: {boundaryBoxYellow}')
+      # print(f'Yellow boundary box: {boundaryBoxYellow}')
       self.distanceYellow = distanceToCamera(knownWidth, focalLength, boundaryBoxYellow[1][1]) # flipped width and height ?
       print(f'YELLOW DISTANCE: {self.distanceYellow}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
@@ -232,6 +232,7 @@ class cubeSpotter:
       tempCube.area=cubeListRed[c].area
       tempCube.normalisedCoordinateX=cubeListRed[c].centreX/cols
       tempCube.normalisedCoordinateY=cubeListRed[c].centreY/rows
+      tempCube.distance = self.distanceRed
       returnCubeArray.cubes.append(tempCube)
 
     for c in range(len(cubeListBlue)):
@@ -240,6 +241,7 @@ class cubeSpotter:
       tempCube.area=cubeListBlue[c].area
       tempCube.normalisedCoordinateX=cubeListBlue[c].centreX/cols
       tempCube.normalisedCoordinateY=cubeListBlue[c].centreY/rows
+      tempCube.distance = self.distanceBlue
       returnCubeArray.cubes.append(tempCube)
 
     for c in range(len(cubeListYellow)):
@@ -248,6 +250,7 @@ class cubeSpotter:
       tempCube.area=cubeListYellow[c].area
       tempCube.normalisedCoordinateX=cubeListYellow[c].centreX/cols
       tempCube.normalisedCoordinateY=cubeListYellow[c].centreY/rows
+      tempCube.distance = self.distanceYellow
       returnCubeArray.cubes.append(tempCube)   
 
     try:
