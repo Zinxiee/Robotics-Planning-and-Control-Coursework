@@ -64,6 +64,7 @@ class DepthFinder():
 
         # Replace the old depth map with the normalized one
         self.cv_depth_map = normalized_depth_map
+        #######################################################XXX DOES NORMALIZING THE DEPTH MAP MAKE SENSE? XXXXXXXXXXX
 
     def image_callback(self, msg):
         # Convert the ROS image message to an OpenCV image

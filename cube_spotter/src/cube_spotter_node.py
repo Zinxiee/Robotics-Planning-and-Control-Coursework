@@ -120,19 +120,35 @@ class cubeSpotter:
     # G = Sat
     # R = Val
 
-    # Yellow - H=30
-    self.hsvYellowLow=(20.0000, 100.0000, 55.0000)
-    self.hsvYellowHigh=(100.0000, 255.0000, 255.0000)
+    # Yellow 
+    self.hsvYellowLow=(21.0000, 95.0000, 55.0000)
+    self.hsvYellowHigh=(36.0000, 255.0000, 255.0000)
 
     # Blue
-    self.hsvBlueLow=(92.0000, 80.0000, 45.0000)
-    self.hsvBlueHigh=(130,255,255)
+    self.hsvBlueLow=(93.0000, 105.0000, 45.0000)
+    self.hsvBlueHigh=(120,255,255)
 
-    # Red - wraps around 0, but the red blocks are mostly in the 0-10 range
-    self.hsvRedLow1=(0.0000, 92.0000, 42.0000)
-    self.hsvRedHigh1=(20,255,255)
-    self.hsvRedLow2=(170.0000, 92.0000, 42.0000)
-    self.hsvRedHigh2=(180,255,255)
+    # Red
+    self.hsvRedLow1=(0.0000, 135.0000, 45.0000)
+    self.hsvRedHigh1=(7.000,255,255)
+    self.hsvRedLow2=(170.0000, 113.0000, 70.0000)
+    self.hsvRedHigh2=(179,255,255)
+
+    #green
+    self.hsvGreenLow=(32.0000, 59.0000, 49.0000)
+    self.hsvGreenHigh=(77.000 ,255.000 ,255.000)
+
+    #orange
+    self.hsvOrangeLow=(8.0000, 144.0000, 99.0000)
+    self.hsvOrangeHigh=(21.000 ,255.000 ,255.000)
+
+    #purple
+    self.hsvPurpleLow=(121.0000, 26.0000, 40.0000)
+    self.hsvPurpleHigh=(163.000 ,255.000 ,255.000)
+
+    #black
+    #self.hsvBlackLow=(0.0000, 0.0000, 0.0000)
+    #self.hsvBlackHigh=(179.000 ,255.000 ,44.000)
 
     # Use the openCV bridge
     self.bridge = CvBridge()
@@ -162,9 +178,12 @@ class cubeSpotter:
 
     maskYellow = cv2.inRange(hsv_image, self.hsvYellowLow, self.hsvYellowHigh)
     maskBlue = cv2.inRange(hsv_image, self.hsvBlueLow, self.hsvBlueHigh)
+    maskGreen = cv2.inRange(hsv_image, self.hsvGreenLow, self.hsvGreenHigh)
+    maskOrange = cv2.inRange(hsv_image, self.hsvOrangeLow, self.hsvOrangeHigh)
+    maskPurple = cv2.inRange(hsv_image, self.hsvPurpleLow, self.hsvPurpleHigh)
+    #maskBlack = cv2.inRange(hsv_image, self.hsvBlackLow, self.hsvBlackHigh)
 
     # Red is the difficult case, as it wraps around the zero point
-
     maskRed1 = cv2.inRange(hsv_image, self.hsvRedLow1, self.hsvRedHigh1)
     maskRed2 = cv2.inRange(hsv_image, self.hsvRedLow2, self.hsvRedHigh2)
     maskRed = maskRed1+maskRed2
@@ -172,11 +191,19 @@ class cubeSpotter:
     # Erode then Dilate the image to remove small elements
     erodedMaskRed=erode(maskRed, 11)
     erodedMaskBlue=erode(maskBlue, 11)
-    erodedMaskYellow=erode(maskYellow, 11)    
-    
+    erodedMaskYellow=erode(maskYellow, 11)
+    erodedMaskGreen=erode(maskGreen, 11)  
+    erodedMaskOrange=erode(maskOrange, 11)
+    erodedMaskPurple=erode(maskPurple, 11)
+    #erodedMaskBlack=erode(maskBlack, 11)
+
     dilatedMaskRed=dilate(erodedMaskRed, 11)
     dilatedMaskBlue=dilate(erodedMaskBlue, 11)
     dilatedMaskYellow=dilate(erodedMaskYellow, 11)
+    dilatedMaskGreen=dilate(erodedMaskGreen, 11)
+    dilatedMaskOrange=dilate(erodedMaskOrange, 11)
+    dilatedMaskPurple=dilate(erodedMaskPurple, 11)
+    #dilatedMaskBlack=dilate(erodedMaskBlack, 11)
 
 
     # Minimum area of objects to find in pixels
@@ -189,6 +216,9 @@ class cubeSpotter:
     canvas,cubeListRed, boundaryBoxRed = mask2box(dilatedMaskRed,(0,0,255),canvas,minArea)
     canvas,cubeListBlue, boundaryBoxBlue = mask2box(dilatedMaskBlue,(255,0,0),canvas,minArea)
     canvas,cubeListYellow, boundaryBoxYellow = mask2box(dilatedMaskYellow,(0,255,255),canvas,minArea)
+    canvas,cubeListGreen, boundaryBoxGreen = mask2box(dilatedMaskGreen,(0,255,0),canvas,minArea) 
+    canvas,cubeListOrange, boundaryBoxOrange = mask2box(dilatedMaskOrange,(0,128,255),canvas,minArea)
+    canvas,cubeListPurple, boundaryBoxPurple = mask2box(dilatedMaskPurple,(255,0,126),canvas,minArea)
 
     # rBoxCentre, (rBoxWidth, rBoxHeight), rBoxAngle = boundaryBoxRed
 
@@ -215,6 +245,27 @@ class cubeSpotter:
       # print(f'Yellow boundary box: {boundaryBoxYellow}')
       self.distanceYellow = distanceToCamera(knownWidth, focalLength, min(boundaryBoxYellow[1])) # flipped width and height ?
       print(f'YELLOW DISTANCE: {self.distanceYellow}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
+
+    if len(boundaryBoxGreen) > 0:
+      boundaryBoxGreen = max(boundaryBoxGreen)
+      # print(f'Green boundary box: {boundaryBoxGreen}')
+      self.distanceGreen = distanceToCamera(knownWidth, focalLength, min(boundaryBoxGreen[1]))
+      print(f'GREEN DISTANCE: {self.distanceGreen}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
+
+    if len(boundaryBoxOrange) > 0:
+      boundaryBoxOrange = max(boundaryBoxOrange)
+      # print(f'Orange boundary box: {boundaryBoxOrange}')
+      self.distanceOrange = distanceToCamera(knownWidth, focalLength, min(boundaryBoxOrange[1]))
+      print(f'ORANGE DISTANCE: {self.distanceOrange}')
+      # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
+
+    if len(boundaryBoxPurple) > 0:
+      boundaryBoxPurple = max(boundaryBoxPurple)
+      # print(f'Purple boundary box: {boundaryBoxPurple}')
+      self.distancePurple = distanceToCamera(knownWidth, focalLength, min(boundaryBoxPurple[1]))
+      print(f'PURPLE DISTANCE: {self.distancePurple}')
       # cv2.putText(cv_image, str(distance), (cv_image.shape[1] - 200, cv_image.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 3)
 
     cv2.imshow("Detected Objects", cv_image)
@@ -252,6 +303,33 @@ class cubeSpotter:
       tempCube.normalisedCoordinateY=cubeListYellow[c].centreY/rows
       tempCube.distance = self.distanceYellow
       returnCubeArray.cubes.append(tempCube)   
+
+    for c in range(len(cubeListGreen)):
+      tempCube=cubeData()
+      tempCube.cube_colour='green'
+      tempCube.area=cubeListGreen[c].area
+      tempCube.normalisedCoordinateX=cubeListGreen[c].centreX/cols
+      tempCube.normalisedCoordinateY=cubeListGreen[c].centreY/rows
+      tempCube.distance = self.distanceGreen
+      returnCubeArray.cubes.append(tempCube)
+
+    for c in range(len(cubeListOrange)):
+      tempCube=cubeData()
+      tempCube.cube_colour='orange'
+      tempCube.area=cubeListOrange[c].area
+      tempCube.normalisedCoordinateX=cubeListOrange[c].centreX/cols
+      tempCube.normalisedCoordinateY=cubeListOrange[c].centreY/rows
+      tempCube.distance = self.distanceOrange
+      returnCubeArray.cubes.append(tempCube)
+
+    for c in range(len(cubeListPurple)):
+      tempCube=cubeData()
+      tempCube.cube_colour='purple'
+      tempCube.area=cubeListPurple[c].area
+      tempCube.normalisedCoordinateX=cubeListPurple[c].centreX/cols
+      tempCube.normalisedCoordinateY=cubeListPurple[c].centreY/rows
+      tempCube.distance = self.distancePurple
+      returnCubeArray.cubes.append(tempCube)
 
     try:
       self.cube_pub.publish(returnCubeArray)

@@ -189,6 +189,8 @@ class cubeTracker:
             elif self.targetColour == 'blue':
                 self.ignoreBlue = True
                 print("Blue cube is out of reach")
+              
+            # TODO: INCLUDE ALL COLOURS
             
             self.targetArea = 0 # wipe target area variable
             self.approachCubeBool, self.checkIfInWorkspace = False, False
@@ -293,8 +295,8 @@ class cubeTracker:
     # self.new_pose.pose.orientation.x = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
     # self.new_pose.pose.orientation.y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
     self.new_pose.pose.orientation.z = self.jointPose[0]
-    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 2)
-    rospy.sleep(1.2)
+    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
+    rospy.sleep(1.5)
 
     if kinePose.is_planned:
       print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
@@ -348,22 +350,22 @@ class cubeTracker:
   def placeBlock(self):  # for stacking blocks
     print("Placing procedure...")
 
-    rospy.sleep(3)
+    rospy.sleep(2.5)
 
-    # Close the gripper
+    # Close the gripper on the cube
     self.gripperRequest=JointPosition()
     self.gripperRequest.joint_name=["gripper"]  
     self.gripperRequest.position=[-0.01]# -0.01 represents closed
     self.setGripper(str(),self.gripperRequest,1.0)
 
-    rospy.sleep(2) # Wait for the gripper to close
+    rospy.sleep(1) # Wait for the gripper to close
 
     '''
     JOINTS NEED RECONFIGURATION
     -1.550, -0.550, 0.2, 0.15 #clearing space
-    -1.550, -0.400, 0.85, -0.200 # stack first block
-    -1.550, -0.550, 0.900, -0.200 # stack second block
-    -1.550, -0.650, 0.750, -0.150 # stack third block
+    -1.600, 0.280, 0.100, 1.150 # stack first block
+    -1.600, 0.100, -0.220, 1.570 # stack second block
+    -1.600, -0.650, 0.750, -0.150 # stack third block
 
     
 
@@ -388,6 +390,7 @@ class cubeTracker:
 
     # Clearing procedure:
     self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
+    self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, self.jointPose[3]]
     self.setPose(str(), self.jointRequest, 2.0)
     rospy.sleep(2)      
     # self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15] # move joint 1 to place position 
@@ -473,7 +476,7 @@ class cubeTracker:
             self.jointRequest.position[3]=(self.jointPose[3]-(0.15))
 
       # Extremely simple - aim towards the target using joints [0] and [3]
-      if (abs(self.targetY-0.5)>0.02):
+      if (abs(self.targetY-0.5)>0.05):
         self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
 
       if (abs(self.targetX-0.5)>0.02):
@@ -615,6 +618,7 @@ def main(args):
           Tracker.placeBlockBool, Tracker.pickBlockBool = False, False
 
         if Tracker.numOfBlocks == 3:
+          print("Yaaaaaaay, All blocks have been placed!")
           break
         
 
@@ -623,20 +627,19 @@ def main(args):
     print("Shutting down")
 
 if __name__ == '__main__':
-    main(sys.argv)
+    # main(sys.argv)
     
 
 
-    # Test = cubeTracker()
+    Test = cubeTracker()
 
     # pose = Test.pose.position
     # Test.getKinematics(str(), "gripper", pose, 4)
 
-    # Test.numOfBlocks = 1
-    # Test.placeBlock()
-    # Test.numOfBlocks = 2
-    # Test.placeBlock()
-    # Test.numOfBlocks = 3
-    # Test.placeBlock()
+    Test.placeBlock()
+    Test.secondCubeDict[Test.secondCube] == True
+    Test.placeBlock()
+    Test.thirdCubeDict[Test.thirdCube] == True
+    Test.placeBlock()
 
     # Test.pickupBlock()
