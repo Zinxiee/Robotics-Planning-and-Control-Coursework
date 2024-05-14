@@ -1,0 +1,4 @@
+<launch>
+    <node pkg="cube_spotter" type="cube_spotter_node.py" name="cube_spotter_node" output="screen"></node>
+    <node pkg="cube_spotter" type="cube_tracker_node.py" name="cube_tracker_node" output="screen"></node>
+</launch>
