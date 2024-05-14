@@ -7,6 +7,7 @@ roslib.load_manifest('cube_spotter')
 import sys # parses command line arguments
 import rospy # ROS Python API
 import numpy as np
+import math
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
 
@@ -27,11 +28,16 @@ from open_manipulator_msgs.srv import SetKinematicsPose
 
 class cubeTracker:
 
-  def __init__(self, firstCube='r', secondCube='y', thirdCube='b'):
+  def __init__(self, firstCube='red', secondCube='yellow', thirdCube='blue'):
 
     # Where the block is in the image (start at the centre)
     self.targetX=0.5
     self.targetY=0.5
+
+    # Maximum area before IK occurs
+    self.MAX_AREA=10000
+    # Maximum distance before IK occurs
+    self.DIST_MAX = 0.38
 
     # Whether the robot is ready to move (assume it isn't)
     self.readyToMove=False
@@ -63,6 +69,9 @@ class cubeTracker:
     self.pickBlockBool = False # when this is True trigger pick procedure
     self.placeBlockBool = False # when this is True trigger place procedure
     self.scanningBool = True # if this is True, trigger the scanning procedure
+    self.unstuckMe = False # if this is True, trigger the unstuck procedure
+
+    self.stuckCount = 0
 
     # stop searching for colour if true:
     self.ignoreRed = False
@@ -72,10 +81,11 @@ class cubeTracker:
     # Stacking order #TODO: Implement order of block stacking!
     self.firstCube, self.secondCube, self.thirdCube = firstCube, secondCube, thirdCube
 
-    self.firstCubeDict = {firstCube: False}
+    # dicts with bool vals to determine which block is being placed
+    self.firstCubeDict = {firstCube: True}
     self.secondCubeDict = {secondCube: False}
     self.thirdCubeDict = {thirdCube: False}
-    self.numOfBlocks = 0 # counter for number of blocks to place
+    self.numOfBlocks = 0 # counter for number of blocks placed
 
 
     ## INIT POSES - show that the program has started
@@ -130,15 +140,19 @@ class cubeTracker:
 
   def getKinematics(self, data):
     self.current_kinematics = data.pose
+    # print(self.current_kinematics)
     
 
   
   def scanForCubes(self, joint1):
     print("Scanning for cubes...")
     if joint1 < 0.4:    
-          self.jointRequest.position=[joint1,-1.407,0.307,1.870] 
-          self.setPose(str(), self.jointRequest,2.0)    
-          rospy.sleep(2) 
+          # self.jointRequest.position=[joint1,-1.407,0.307,1.870] 
+          # self.jointRequest.position=[joint1,-1.109,0.265,1.758]
+          # self.jointRequest.position=[joint1,-1.244,0.195,1.885]
+          self.jointRequest.position=[joint1,-1.500,0.673,1.572]
+          self.setPose(str(), self.jointRequest,1.2)    
+          rospy.sleep(1.2) 
           self.beginDetection = True
 
     if self.targetArea > 500:
@@ -159,9 +173,10 @@ class cubeTracker:
   def approachCube(self):
     self.approachCubeBool = True
     
+    # self.firstCubeDict TODO: Implement order of block stacking!!!!!!!!!!!
 
     if self.readyToMove == True: # If the robot state is not moving
-        if self.checkIfInWorkspace == True and self.distance > 0.38: #abs(self.targetArea) < 10000:
+        if self.checkIfInWorkspace == True and self.distance > 0.38: #abs(self.targetArea) < MAX_AREA:
             if len(self.targetColour) == 0:
                 self.beginDetection, self.scanningBool = True, True
                 pass
@@ -181,24 +196,59 @@ class cubeTracker:
           
         if self.approachCubeBool == True:
           print("Approaching cube...")
-          if abs(self.targetArea) < 28000 and abs(self.targetArea) > 5300:  
+          if (abs(self.targetArea) < self.MAX_AREA or self.unstuckMe == True) and abs(self.targetArea) > 5300:  
+            self.unstuckMe = False
             if self.jointPose[3] > 1.90: 
 
-              self.jointRequest.position[1]=(self.jointPose[1]-(0.1)) 
-              self.jointRequest.position[2]=(self.jointPose[2]+(0.1)) 
+              self.jointRequest.position[1]=self.jointPose[1]-(0.1) 
+              self.jointRequest.position[2]=self.jointPose[2]+(0.1) 
               self.jointRequest.position[3]=self.jointPose[3]+(0.1)  
 
             try:  
-              self.jointRequest.position[1]=(self.jointPose[1]+(0.2))
-              self.jointRequest.position[2]=(self.jointPose[2]-(0.05))
+              self.jointRequest.position[1]=self.jointPose[1]+(0.2)
+              self.jointRequest.position[2]=self.jointPose[2]-(0.05)
               self.jointRequest.position[3]=self.jointPose[3]-(0.1) 
 
             except:   
               self.jointRequest.position[1]=(self.jointPose[1]+(0.16)) 
 
-        # if the target area is greater than 28000, initiate pick procedure and perform IK
-        if abs(self.targetArea) > 28000: 
-          self.pickBlockBool = True 
+        # # check if the target size is over a certain threshold, if so perform IK procedure
+        # if self.targetArea>self.MAX_AREA and abs(self.targetX-0.5)<0.1 and abs(self.targetY-0.5)<0.1 and self.distance < self.DIST_MAX: #check if target area is above MAX_AREA and that the target is centred
+        #   print(f'{self.targetArea} -> GREATER THAN MAX_AREA: NOW PERFORM IK PROCEDURE')
+        #   self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
+        #   self.pickBlockBool = True # initiate pick procedure
+        # else:
+        #   print("Detected Area: ",self.targetArea)
+
+        # Poser = self.setPose(str(),self.jointRequest,1.0)
+        # rospy.sleep(1) # Sleep after sending the service request as you can crash the robot firmware if you poll too fast
+        
+        # # check joint limits are not exceeded - if it is then reset the pose
+        # if Poser.is_planned == False:
+        #   print("Joint limits exceeded, attempting to fix...")
+        #   if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
+        #       self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
+        #       self.jointRequest.position[2]=(self.jointPose[2]+(0.1))
+        #       self.jointRequest.position[3]=(self.jointPose[3]-(0.15))
+        #   else:
+        #     self.jointRequest.position=[self.jointPose[0],-1.407,0.307,1.870] 
+        #   Poser = self.setPose(str(),self.jointRequest,2.0)
+        #   rospy.sleep(2) 
+
+        #   if Poser.is_planned == False:
+        #     "Resetting to home position..."
+        #     self.jointRequest=JointPosition()
+        #     self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+        #     self.jointRequest.position=[0.0,-1.05,0.357,0.703]
+        #     self.setPose(str(),self.jointRequest,2.0)
+        #     rospy.sleep(2) # Wait for the arm to stand up
+
+
+
+
+        # if the target area is greater than MAX_AREA, initiate pick procedure and perform IK
+        # if abs(self.targetArea) > MAX_AREA: #MAX_AREA: 
+        #   self.pickBlockBool = True 
         
 
 
@@ -206,37 +256,77 @@ class cubeTracker:
     print("Picking up block...")
     self.beginDetection = False
     
-    block_to_camera = self.distance
     # Gripper Coords in Task Space:
+    self.get_kinematics_pose
     current_pose = self.current_kinematics
     self.x = current_pose.position.x
     self.y = current_pose.position.y
     self.z = current_pose.position.z
     print(f'Current Pose: X:{self.x}, Y:{self.y}, Z:{self.z}')
 
-    # TODO: CONVERT TO TRANSLATION MATRIX 
-    z_diff = 0.045 # camera height above gripper ##XXX
+    z_diff = 0.08 # camera height above gripper
     height_of_cam = self.z + z_diff # height of camera
+    # print("Height of camera: ",height_of_cam)
+    # print("Distance Cam to Block ",self.distance)
+    height_of_block = 0.055
 
-    X_from_cam = (block_to_camera**2 - height_of_cam**2)**(1/2)
-    x_diff = 0.05 # distance from camera to gripper ## XXX
+    Dist_camToBlock = (((self.distance)**2) - ((height_of_cam - height_of_block)**2))**(1/2)
+    # print("X Distance from camera to block: ",Dist_camToBlock)
+    # x_diff = 0.05 # distance from camera to gripper 
 
     # horizontal distance from base to block
-    X_from_base = abs(X_from_cam + x_diff + self.x)  # abs to account for imag nums
-    print(X_from_base)
+    self.Dist_baseToBlock = abs(Dist_camToBlock + self.x)  # abs to account for imag nums
+    print("X Dist base to block: ",self.Dist_baseToBlock)
 
+    # new_X = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
+    new_Y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
+
+    print("Goal Pose: X:",self.Dist_baseToBlock," Y:",new_Y," Z:",0.035)
+    
     # IK procedure
     self.new_pose = KinematicsPose()
-    self.new_pose.pose.position.x = X_from_base
-    self.new_pose.pose.position.y = self.y
-    self.new_pose.pose.position.z = 0.28
-    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1)
+    # self.new_pose.pose.position.x = self.Dist_baseToBlock
+    # self.new_pose.pose.position.y = self.y
+    self.new_pose.pose.position.x = self.Dist_baseToBlock
+    self.new_pose.pose.position.y = new_Y
+    self.new_pose.pose.position.z = 0.035 # block height
+    # self.new_pose.pose.orientation.x = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
+    # self.new_pose.pose.orientation.y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
+    self.new_pose.pose.orientation.z = self.jointPose[0]
+    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 2)
     rospy.sleep(1.2)
 
     if kinePose.is_planned:
-      print("IK procedure successful :D ")
+      print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
+      self.pickBlockBool = False
+      self.placeBlockBool = True
     else:
-      print("IK procedure failed :( ")
+      print("\nIK procedure failed :(\n")
+      self.pickBlockBool = False
+      # self.jointRequest.position[1]=(self.jointPose[1]+(0.1))
+      # self.setPose(str(),self.jointRequest,1.0)
+      # rospy.sleep(1)
+      # self.DIST_MAX = self.distance - 0.05
+      # self.MAX_AREA += 1000
+      self.unstuckMe = True
+      print("Attempting to unstuck...")
+      self.stuckCount += 1
+      if self.stuckCount > 1:
+        print("changing approach...")
+        self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508] # or 0.3, -0.82, 1.45, 0.29
+        self.setPose(str(),self.jointRequest,2.0)
+        rospy.sleep(2)
+
+        # reattempt IK procedure
+        kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 2)
+        rospy.sleep(1.2)
+
+        if kinePose.is_planned:
+          print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
+          self.pickBlockBool = False
+          self.placeBlockBool = True
+
+        self.stuckCount = 0
       
 
     # Place block in known orientation for correct stacking procedure: #TODO
@@ -258,13 +348,7 @@ class cubeTracker:
   def placeBlock(self):  # for stacking blocks
     print("Placing procedure...")
 
-     # Open the gripper
-    self.gripperRequest=JointPosition()
-    self.gripperRequest.joint_name=["gripper"]  
-    self.gripperRequest.position=[0.01]# 0.01 represents open
-    self.setGripper(str(),self.gripperRequest,1.0)
-
-    rospy.sleep(2) # Wait for the gripper to open
+    rospy.sleep(3)
 
     # Close the gripper
     self.gripperRequest=JointPosition()
@@ -303,15 +387,14 @@ class cubeTracker:
 
 
     # Clearing procedure:
-    if self.numOfBlocks > 0:
-      self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)      
-      # self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15] # move joint 1 to place position 
-      # self.setPose(str(), self.jointRequest, 2.0)
-      # rospy.sleep(2)
+    self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
+    self.setPose(str(), self.jointRequest, 2.0)
+    rospy.sleep(2)      
+    # self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15] # move joint 1 to place position 
+    # self.setPose(str(), self.jointRequest, 2.0)
+    # rospy.sleep(2)
 
-    if self.numOfBlocks == 1:
+    if self.firstCubeDict[self.firstCube] == True:
       print("Placing first block...")
 
       self.jointRequest.position=[0.000, -1.050, 0.4, 0.7] # HOME POSE
@@ -337,7 +420,7 @@ class cubeTracker:
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
 
-    if self.numOfBlocks == 2:
+    if self.secondCubeDict[self.secondCube] == True:
       print("Placing second block...")
 
       self.jointRequest.position=[0.000, -1.050, 0.4, 0.7] # HOME POSE
@@ -363,7 +446,7 @@ class cubeTracker:
       rospy.sleep(2)
 
       
-    if self.numOfBlocks == 3:
+    if self.thirdCubeDict[self.thirdCube] == True:
       print("Placing third block...")
       self.jointRequest.position=[-1.550, -0.650, 0.750, -0.150] # stack third block
       self.setPose(str(), self.jointRequest, 2.0)
@@ -371,16 +454,18 @@ class cubeTracker:
 
 
     # General procedure for releasing block and clearing the stack to prevent knocking over of blocks
-    self.gripperRequest.position=[0.01]# 0.01 for open
-    self.setGripper(str(),self.gripperRequest,1.0)
-    rospy.sleep(2)
+    # self.gripperRequest.position=[0.01]# 0.01 for open
+    # self.setGripper(str(),self.gripperRequest,1.0)
+    # rospy.sleep(2)
     self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
     self.setPose(str(), self.jointRequest, 2.0)
     rospy.sleep(2)
       
+    self.scanningBool = True 
 
   # Using the data from all the subscribers, call the robot's services to move the end effector
   def aimCamera(self):
+    
     if self.readyToMove==True: # If the robot state is not moving
       if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
             self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
@@ -391,48 +476,48 @@ class cubeTracker:
       if (abs(self.targetY-0.5)>0.02):
         self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
 
-      if (abs(self.targetX-0.5)>0.1):
+      if (abs(self.targetX-0.5)>0.02):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
 
-      # check if the target size is over a certain threshold, if so do IK procedure #TODO
-      if self.targetArea>28000 and abs(self.targetX-0.5)<0.1 and abs(self.targetY-0.5)<0.1: #check if target area is above 28000 and that the target is centred
-        print(f'{self.targetArea} -> GREATER THAN 28000: NOW PERFORM IK PROCEDURE')
+      # check if the target size is over a certain threshold, if so perform IK procedure
+      if self.targetArea>self.MAX_AREA and abs(self.targetX-0.5)<0.1 and abs(self.targetY-0.5)<0.1:  #and self.distance < self.DIST_MAX:  #check if target area is above MAX_AREA and that the target is centred
+        print(f'{self.targetArea} -> GREATER THAN MAX_AREA: NOW PERFORM IK PROCEDURE')
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
+        self.pickBlockBool = True # initiate pick procedure
       else:
-        print(self.targetArea)
+        print("Detected Area: ",self.targetArea)
 
-      # This command sends the message to the robot
-      self.setPose(str(),self.jointRequest,2.0)
-      # pose_bool = self.setPose(str(),self.jointRequest,1.0).is_planned
-      # print(pose_bool)
+
+      # self.setPose(str(),self.jointRequest,1.0)
+      poser = self.setPose(str(),self.jointRequest,1.0)
       rospy.sleep(1) # Sleep after sending the service request as you can crash the robot firmware if you poll too fast
       
       # check joint limits are not exceeded - if it is then reset the pose
-      # if pose_bool == False:
-      #   print("Joint limits exceeded")
-      #   if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
-      #       self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
-      #       self.jointRequest.position[2]=(self.jointPose[2]+(0.1))
-      #       self.jointRequest.position[3]=(self.jointPose[3]-(0.15))
-      #   else:
-      #     self.jointRequest.position=[self.jointPose[0],-1.407,0.307,1.870] 
-      #   self.setPose(str(), self.jointRequest,1.0)    
-      #   pose_bool = self.setPose(str(),self.jointRequest,1.0).is_planned
-      #   rospy.sleep(1) 
+      if poser.is_planned == False:
+        print("Joint limits exceeded, attempting to fix...")
+        if self.jointPose[3] > 1.90:    # Check if value of joint 4's jointPose is greater than 1.9
+            self.jointRequest.position[1]=(self.jointPose[1]+(0.15)) 
+            self.jointRequest.position[2]=(self.jointPose[2]+(0.1))
+            self.jointRequest.position[3]=(self.jointPose[3]-(0.15))
+        else:
+          self.jointRequest.position=[self.jointPose[0],-1.407,0.307,1.870] 
+        Poser = self.setPose(str(),self.jointRequest,2.0)
+        rospy.sleep(2) 
 
-      #   if pose_bool == False:
-      #     "Colour out of reach, resetting to home position..."
-      #     self.jointRequest=JointPosition()
-      #     self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
-      #     self.jointRequest.position=[0.0,-1.05,0.357,0.703]
-      #     self.setPose(str(),self.jointRequest,1.0)
-      #     rospy.sleep(1) # Wait for the arm to stand up
+        if Poser.is_planned == False:
+          "Resetting to home position..."
+          self.jointRequest=JointPosition()
+          self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+          self.jointRequest.position=[0.0,-1.05,0.357,0.703]
+          self.setPose(str(),self.jointRequest,2.0)
+          rospy.sleep(2) # Wait for the arm to stand up
 
 
 
 
   # Find the normalised XY co-ordinate of a cube
   def getTarget(self,data):
+    # print("Getting target data...")
 
     # track largest object
     cube_colour=[]
@@ -451,12 +536,26 @@ class cubeTracker:
         if self.ignoreBlue == True and data.cubes[c].cube_colour == 'blue':
           continue
         else:
-          # if (data.cubes[c].cube_colour=='red'):
-          cube_colour.append(data.cubes[c].cube_colour)
-          coX.append(data.cubes[c].normalisedCoordinateX)
-          coY.append(data.cubes[c].normalisedCoordinateY)
-          area.append(data.cubes[c].area)
-          distance.append(data.cubes[c].distance)
+          if self.firstCubeDict[self.firstCube] == True and data.cubes[c].cube_colour == str(self.firstCube):
+            cube_colour.append(data.cubes[c].cube_colour)
+            coX.append(data.cubes[c].normalisedCoordinateX)
+            coY.append(data.cubes[c].normalisedCoordinateY)
+            area.append(data.cubes[c].area)
+            distance.append(data.cubes[c].distance)
+
+          elif self.secondCubeDict[self.secondCube] == True and data.cubes[c].cube_colour == self.secondCube:
+            cube_colour.append(data.cubes[c].cube_colour)
+            coX.append(data.cubes[c].normalisedCoordinateX)
+            coY.append(data.cubes[c].normalisedCoordinateY)
+            area.append(data.cubes[c].area)
+            distance.append(data.cubes[c].distance)
+
+          elif self.thirdCubeDict[self.thirdCube] == True and data.cubes[c].cube_colour == self.thirdCube:
+            cube_colour.append(data.cubes[c].cube_colour)
+            coX.append(data.cubes[c].normalisedCoordinateX)
+            coY.append(data.cubes[c].normalisedCoordinateY)
+            area.append(data.cubes[c].area)
+            distance.append(data.cubes[c].distance)
       
     
     # Find the biggest cube
@@ -475,14 +574,14 @@ class cubeTracker:
     
 # Main 
 def main(args):
-  # firstCube = input("Stacking Order: (Enter 'r', 'y', or 'b')\nFirst Cube: ")
-  # secondCube = input("Second Cube: ")
-  # thirdCube = input("Third Cube: ")
+  firstCube = input("Stacking Order: (Enter 'red', 'yellow', or 'blue')\nFirst Cube: ")
+  secondCube = input("Second Cube: ")
+  thirdCube = input("Third Cube: ")
 
-  Tracker = cubeTracker() # create cubeTracker object
+  Tracker = cubeTracker(firstCube, secondCube, thirdCube) # create cubeTracker object
   rospy.init_node('cube_tracker', anonymous=True) # this initialises the ros node
   try:
-    #rospy.spin()
+    # rospy.spin()
     while not rospy.is_shutdown():
       if Tracker.ignoreRed == True and Tracker.ignoreYellow == True and Tracker.ignoreBlue == True:
         print("All cubes have been found")
@@ -494,7 +593,7 @@ def main(args):
         if Tracker.joint1 >= 0.25:
           Tracker.joint1 = -0.3
       
-      elif Tracker.pickBlockBool == False:
+      elif Tracker.pickBlockBool == False or Tracker.unstuckMe == True:
         Tracker.aimCamera() 
         rospy.sleep(1)
         Tracker.approachCube()
@@ -513,6 +612,7 @@ def main(args):
           Tracker.firstCubeDict[Tracker.firstCube] = False # set the first cube to False
           Tracker.secondCubeDict[Tracker.secondCube] = False # set the second cube to False
           Tracker.thirdCubeDict[Tracker.thirdCube] = True # set the third cube to True
+          Tracker.placeBlockBool, Tracker.pickBlockBool = False, False
 
         if Tracker.numOfBlocks == 3:
           break
