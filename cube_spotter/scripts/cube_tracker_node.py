@@ -74,9 +74,7 @@ class cubeTracker:
     self.stuckCount = 0
 
     # stop searching for colour if true:
-    self.ignoreRed = False
-    self.ignoreYellow = False
-    self.ignoreBlue = False
+    self.ignoreColourDict = {firstCube: False, secondCube: False, thirdCube: False}
 
     # Stacking order #TODO: Implement order of block stacking!
     self.firstCube, self.secondCube, self.thirdCube = firstCube, secondCube, thirdCube
@@ -176,24 +174,16 @@ class cubeTracker:
     # self.firstCubeDict TODO: Implement order of block stacking!!!!!!!!!!!
 
     if self.readyToMove == True: # If the robot state is not moving
+        keep_moving = True
         if self.checkIfInWorkspace == True and self.distance > 0.38: #abs(self.targetArea) < MAX_AREA:
             if len(self.targetColour) == 0:
                 self.beginDetection, self.scanningBool = True, True
                 pass
-            elif self.targetColour == 'red':
-                self.ignoreRed = True
-                print("Red cube is out of reach")
-            elif self.targetColour == 'yellow':
-                self.ignoreYellow = True
-                print("Yellow cube is out of reach")
-            elif self.targetColour == 'blue':
-                self.ignoreBlue = True
-                print("Blue cube is out of reach")
-              
-            # TODO: INCLUDE ALL COLOURS
+            self.ignoreColourDict[self.targetColour] = True
+            print(f'{self.targetColour} cube is out of reach')
             
             self.targetArea = 0 # wipe target area variable
-            self.approachCubeBool, self.checkIfInWorkspace = False, False
+            self.approachCubeBool, self.checkIfInWorkspace, keep_moving = False, False, False
             self.beginDetection, self.scanningBool = True, True
           
         if self.approachCubeBool == True:
@@ -295,10 +285,13 @@ class cubeTracker:
     # self.new_pose.pose.orientation.x = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
     # self.new_pose.pose.orientation.y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
     self.new_pose.pose.orientation.z = self.jointPose[0]
-    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
-    rospy.sleep(1.5)
 
-    if kinePose.is_planned:
+
+    # kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
+    # rospy.sleep(1.5)
+    print("IGNORED")
+
+    if False: #kinePose.is_planned:
       print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
       self.pickBlockBool = False
       self.placeBlockBool = True
@@ -310,10 +303,10 @@ class cubeTracker:
       # rospy.sleep(1)
       # self.DIST_MAX = self.distance - 0.05
       # self.MAX_AREA += 1000
-      self.unstuckMe = True
-      print("Attempting to unstuck...")
-      self.stuckCount += 1
-      if self.stuckCount > 1:
+      # self.unstuckMe = True
+      # print("Attempting to unstuck...")
+      # self.stuckCount += 1
+      if 1: #self.stuckCount > 1:
         print("changing approach...")
         self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508] # or 0.3, -0.82, 1.45, 0.29
         self.setPose(str(),self.jointRequest,2.0)
@@ -327,6 +320,10 @@ class cubeTracker:
           print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
           self.pickBlockBool = False
           self.placeBlockBool = True
+        else:
+          print("\nIK procedure failed :(\n")
+          self.pickBlockBool = False
+          self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508]
 
         self.stuckCount = 0
       
@@ -365,7 +362,9 @@ class cubeTracker:
     -1.550, -0.550, 0.2, 0.15 #clearing space
     -1.600, 0.280, 0.100, 1.150 # stack first block
     -1.600, 0.100, -0.220, 1.570 # stack second block
+    -1.600, 0.255, -0.220, 1.570 # compress second block
     -1.600, -0.650, 0.750, -0.150 # stack third block
+    -1.600, 0.255, 0.750, -0.150 # compress third block
 
     
 
@@ -385,86 +384,114 @@ class cubeTracker:
     then make joint 4 = 0 before finding next block
 
 
-    '''
+    ''' 
+
+    # XXX if joint 4 above certain value then stack it above else stack from side
+    
+    # save IK joint angles:
+    self.jointRequest=JointPosition()
+    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]
+    self.IK_joint_angles = self.jointRequest.position=[self.jointPose[0], self.jointPose[1], self.jointPose[2], self.jointPose[3]] # save current joint angles
+
+    # save clearing joint angles:
+    self.clearing_angles = self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # save clearing joint angles
 
 
-    # Clearing procedure:
-    self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
-    self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, self.jointPose[3]]
+    # Clearing procedure 1:
+    # self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15] # Clearing space
+    self.jointRequest.position=[self.jointPose[0], self.clearing_angles[1], self.clearing_angles[2], self.jointPose[3]] # Clearing space
     self.setPose(str(), self.jointRequest, 2.0)
     rospy.sleep(2)      
-    # self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15] # move joint 1 to place position 
+
+    # # Place block in Known location for correct stacking procedure:
+    # self.jointRequest.position=[-1.140, self.IK_joint_angles[1], self.IK_joint_angles[2], self.IK_joint_angles[3]]
     # self.setPose(str(), self.jointRequest, 2.0)
     # rospy.sleep(2)
+
+    # # Open the gripper
+    # self.gripperRequest=JointPosition()
+    # self.gripperRequest.joint_name=["gripper"]
+    # self.gripperRequest.position=[0.01]# 0.01 represents open
+    # self.setGripper(str(),self.gripperRequest,1.0)
+    # rospy.sleep(1)
+
+    # Clearing procedure 2:
+    self.jointRequest=JointPosition()
+    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]
+    self.jointRequest.position=[-1.6, self.clearing_angles[1], self.clearing_angles[2], self.clearing_angles[3]] # Clearing space
+    self.setPose(str(), self.jointRequest, 2.0)
+    rospy.sleep(2)      
+    
+    self.beginDetection = True # begin accepting new cube values
+
+
 
     if self.firstCubeDict[self.firstCube] == True:
       print("Placing first block...")
 
-      self.jointRequest.position=[0.000, -1.050, 0.4, 0.7] # HOME POSE
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
-      
-
-      self.jointRequest.position=[-1.25, 0.55, 0.75, -1.05] # HOVER POSITION
+      self.ignoreColourDict[self.firstCube], self.scanningBool = True, True
+          
+      # self.jointRequest.position=[-1.25, 0.55, 0.75, -1.05] # HOVER POSITION 
+      # self.jointRequest.position=[-1.600, 0.280, 0.100, 1.150] # stack first block
+      self.jointRequest.position=[-1.600, 0.46, 1.09, -1.25] # stack first block # INITIAL
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2) 
 
-      self.jointRequest.position=[-1.25, 0.65, 0.69, -1.15]  # PLACE DOWN 
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
+      # self.jointRequest.position=[-1.25, 0.65, 0.69, -1.15]  # PLACE DOWN 
+      # self.setPose(str(), self.jointRequest, 2.0)
+      # rospy.sleep(2)
 
-      self.gripperRequest=JointPosition()
-      self.gripperRequest.joint_name=["gripper"]  
-      self.gripperRequest.position=[0.01]# 0.01 represents open
-      self.setGripper(str(),self.gripperRequest,1.0)
-      rospy.sleep(2)
-
-      self.jointRequest.position=[-1.25, -0.14, 0, 0]  # safley move away 
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
 
     if self.secondCubeDict[self.secondCube] == True:
       print("Placing second block...")
 
-      self.jointRequest.position=[0.000, -1.050, 0.4, 0.7] # HOME POSE
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
+      self.ignoreColourDict[self.secondCube], self.scanningBool = True, True
 
-      self.jointRequest.position=[-1.25, 0.15, 0.86, -0.92] # HOVER POSITION
+      # self.jointRequest.position=[-1.600, 0.100, -0.220, 1.570] # stack second block
+      self.jointRequest.position=[-1.600, -0.371, 0.988, -0.285] # stack second block INITIAL SAFETY
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2) 
 
-      self.jointRequest.position=[-1.275, 0.35, 0.86, -1.07]  # PLACE DOWN 
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
-
-      self.gripperRequest=JointPosition()
-      self.gripperRequest.joint_name=["gripper"]  
-      self.gripperRequest.position=[0.01]# 0.01 represents open
-      self.setGripper(str(),self.gripperRequest,1.0)
-      rospy.sleep(2)
-
-      self.jointRequest.position=[-1.25, -0.14, 0, 0]  # safley move away 
-      self.setPose(str(), self.jointRequest, 2.0)
-      rospy.sleep(2)
+      # self.jointRequest.position=[-1.600, 0.255, -0.220, 1.570] # compress second block
+      self.jointRequest.position=[-1.600, -0.078, 1.127, -0.703] # COMPRESS INITIAL
+      self.setPose(str(), self.jointRequest, 3.0)
+      rospy.sleep(3)
 
       
     if self.thirdCubeDict[self.thirdCube] == True:
       print("Placing third block...")
-      self.jointRequest.position=[-1.550, -0.650, 0.750, -0.150] # stack third block
+
+      for i in self.ignoreColourDict:
+        self.ignoreColourDict[i] = True
+
+      # self.jointRequest.position=[-1.600, -0.650, 0.750, -0.150] # stack third block
+      self.jointRequest.position=[-1.600, -0.437, 0.948, -0.285] # INIT SAFETY
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
 
+      # self.jointRequest.position=[-1.600, 0.255, 0.750, -0.150] # compress third block
+      self.jointRequest.position=[-1.600, -0.359, 1.046, -0.430]
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+
+      self.numOfBlocks = 3
+
 
     # General procedure for releasing block and clearing the stack to prevent knocking over of blocks
-    # self.gripperRequest.position=[0.01]# 0.01 for open
-    # self.setGripper(str(),self.gripperRequest,1.0)
-    # rospy.sleep(2)
-    self.jointRequest.position=[-1.550, -0.550, 0.2, 0.15]
+    self.gripperRequest=JointPosition()
+    self.gripperRequest.joint_name=["gripper"]  
+    self.gripperRequest.position=[0.01]# 0.01 represents open
+    self.setGripper(str(),self.gripperRequest,1.0)
+    rospy.sleep(2)
+
+    self.jointRequest=JointPosition()
+    self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]
+    self.jointRequest.position=[self.jointPose[0], self.clearing_angles[1], self.clearing_angles[2], self.clearing_angles[3]] # Clearing space 
     self.setPose(str(), self.jointRequest, 2.0)
     rospy.sleep(2)
       
     self.scanningBool = True 
+
 
   # Using the data from all the subscribers, call the robot's services to move the end effector
   def aimCamera(self):
@@ -477,7 +504,7 @@ class cubeTracker:
 
       # Extremely simple - aim towards the target using joints [0] and [3]
       if (abs(self.targetY-0.5)>0.05):
-        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5)
+        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5) # TODO: SORT Y AXIS movements
 
       if (abs(self.targetX-0.5)>0.02):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
@@ -532,11 +559,7 @@ class cubeTracker:
     # Get the cubes
     if self.beginDetection == True:
       for c in range(len(data.cubes)):
-        if self.ignoreRed == True and data.cubes[c].cube_colour == 'red':
-          continue
-        if self.ignoreYellow == True and data.cubes[c].cube_colour == 'yellow':
-          continue
-        if self.ignoreBlue == True and data.cubes[c].cube_colour == 'blue':
+        if self.ignoreColourDict[data.cubes[c].cube_colour] == True:
           continue
         else:
           if self.firstCubeDict[self.firstCube] == True and data.cubes[c].cube_colour == str(self.firstCube):
@@ -577,7 +600,7 @@ class cubeTracker:
     
 # Main 
 def main(args):
-  firstCube = input("Stacking Order: (Enter 'red', 'yellow', or 'blue')\nFirst Cube: ")
+  firstCube = input("Stacking Order: (Enter 'red', 'yellow', 'blue', 'purple', 'orange' or 'green')\nFirst Cube: ")
   secondCube = input("Second Cube: ")
   thirdCube = input("Third Cube: ")
 
@@ -586,9 +609,11 @@ def main(args):
   try:
     # rospy.spin()
     while not rospy.is_shutdown():
-      if Tracker.ignoreRed == True and Tracker.ignoreYellow == True and Tracker.ignoreBlue == True:
-        print("All cubes have been found")
-        break
+      if Tracker.ignoreColourDict[Tracker.firstCube] == True and Tracker.ignoreColourDict[Tracker.secondCube] == True and Tracker.ignoreColourDict[Tracker.thirdCube] == True:
+        print("Yaaaaay!\nAll cubes have been found")
+        Tracker.numOfBlocks = 3
+        Tracker.scanningBool, Tracker.placeBlockBool = False, False
+        exit()
 
       if Tracker.scanningBool == True:
         Tracker.scanForCubes(Tracker.joint1)
@@ -627,7 +652,7 @@ def main(args):
     print("Shutting down")
 
 if __name__ == '__main__':
-    # main(sys.argv)
+    main(sys.argv)
     
 
 

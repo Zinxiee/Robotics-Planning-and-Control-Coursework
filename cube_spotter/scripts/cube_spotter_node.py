@@ -129,9 +129,9 @@ class cubeSpotter:
     self.hsvBlueHigh=(120,255,255)
 
     # Red
-    self.hsvRedLow1=(0.0000, 135.0000, 45.0000)
+    self.hsvRedLow1=(0.0000, 75.0000, 35.0000)
     self.hsvRedHigh1=(7.000,255,255)
-    self.hsvRedLow2=(170.0000, 113.0000, 70.0000)
+    self.hsvRedLow2=(170.0000, 75.0000, 36.0000)
     self.hsvRedHigh2=(179,255,255)
 
     #green
@@ -139,8 +139,8 @@ class cubeSpotter:
     self.hsvGreenHigh=(77.000 ,255.000 ,255.000)
 
     #orange
-    self.hsvOrangeLow=(8.0000, 144.0000, 99.0000)
-    self.hsvOrangeHigh=(21.000 ,255.000 ,255.000)
+    self.hsvOrangeLow=(8.0000, 148.0000, 109.0000)
+    self.hsvOrangeHigh=(19.000 ,255.000 ,255.000)
 
     #purple
     self.hsvPurpleLow=(121.0000, 26.0000, 40.0000)
