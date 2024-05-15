@@ -60,7 +60,7 @@ class cubeTracker:
 
     # Defined variables:
     self.targetArea=0 # set target area to 0
-    self.joint1 = -0.3 
+    self.joint1 = -0.6 # set joint 1 to -0.6
 
     # conditionals: 
     self.checkIfInWorkspace = False # if this is True, test to see if blocks are in reachable workspace
@@ -76,7 +76,6 @@ class cubeTracker:
     # stop searching for colour if true:
     self.ignoreColourDict = {firstCube: False, secondCube: False, thirdCube: False}
 
-    # Stacking order #TODO: Implement order of block stacking!
     self.firstCube, self.secondCube, self.thirdCube = firstCube, secondCube, thirdCube
 
     # dicts with bool vals to determine which block is being placed
@@ -145,13 +144,17 @@ class cubeTracker:
   def scanForCubes(self, joint1):
     print("Scanning for cubes...")
     if joint1 < 0.4:    
-          # self.jointRequest.position=[joint1,-1.407,0.307,1.870] 
-          # self.jointRequest.position=[joint1,-1.109,0.265,1.758]
-          # self.jointRequest.position=[joint1,-1.244,0.195,1.885]
-          self.jointRequest.position=[joint1,-1.500,0.673,1.572]
-          self.setPose(str(), self.jointRequest,1.2)    
-          rospy.sleep(1.2) 
-          self.beginDetection = True
+      # self.jointRequest.position=[joint1,-1.407,0.307,1.870] 
+      # self.jointRequest.position=[joint1,-1.109,0.265,1.758]
+      # self.jointRequest.position=[joint1,-1.244,0.195,1.885]
+      self.jointRequest.position=[joint1,-1.500,0.673,1.572]
+      self.setPose(str(), self.jointRequest,1)    
+      rospy.sleep(1) 
+      self.beginDetection = True
+    else:
+      self.jointRequest.position[0] = -0.6
+      self.setPose(str(), self.jointRequest,1)
+      rospy.sleep(1)
 
     if self.targetArea > 500:
       self.checkIfInWorkspace = True
@@ -171,22 +174,10 @@ class cubeTracker:
   def approachCube(self):
     self.approachCubeBool = True
     
-    # self.firstCubeDict TODO: Implement order of block stacking!!!!!!!!!!!
 
     if self.readyToMove == True: # If the robot state is not moving
-        keep_moving = True
-        if self.checkIfInWorkspace == True and self.distance > 0.38: #abs(self.targetArea) < MAX_AREA:
-            if len(self.targetColour) == 0:
-                self.beginDetection, self.scanningBool = True, True
-                pass
-            self.ignoreColourDict[self.targetColour] = True
-            print(f'{self.targetColour} cube is out of reach')
-            
-            self.targetArea = 0 # wipe target area variable
-            self.approachCubeBool, self.checkIfInWorkspace, keep_moving = False, False, False
-            self.beginDetection, self.scanningBool = True, True
           
-        if self.approachCubeBool == True:
+        if self.approachCubeBool == True: # and keep_moving == True:
           print("Approaching cube...")
           if (abs(self.targetArea) < self.MAX_AREA or self.unstuckMe == True) and abs(self.targetArea) > 5300:  
             self.unstuckMe = False
@@ -247,6 +238,8 @@ class cubeTracker:
   def pickupBlock(self): # IK procedure
     print("Picking up block...")
     self.beginDetection = False
+
+    self.targetArea = 0 # wipe target area variable
     
     # Gripper Coords in Task Space:
     self.get_kinematics_pose
@@ -270,6 +263,7 @@ class cubeTracker:
     self.Dist_baseToBlock = abs(Dist_camToBlock + self.x)  # abs to account for imag nums
     print("X Dist base to block: ",self.Dist_baseToBlock)
 
+    print("\nAttempting to pick block via IK...")
     # new_X = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
     new_Y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
 
@@ -282,16 +276,17 @@ class cubeTracker:
     self.new_pose.pose.position.x = self.Dist_baseToBlock
     self.new_pose.pose.position.y = new_Y
     self.new_pose.pose.position.z = 0.035 # block height
-    # self.new_pose.pose.orientation.x = self.Dist_baseToBlock*math.cos(self.jointPose[0]) + self.x
-    # self.new_pose.pose.orientation.y = self.Dist_baseToBlock*math.sin(self.jointPose[0]) + self.y
     self.new_pose.pose.orientation.z = self.jointPose[0]
 
+    # Now we have the new pose, we can move to a better position to pick up the block:
+    self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508] # or 0.3, -0.82, 1.45, 0.29
+    self.setPose(str(),self.jointRequest,2.0)
+    rospy.sleep(2)
 
-    # kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
-    # rospy.sleep(1.5)
-    print("IGNORED")
+    kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
+    rospy.sleep(1.5)
 
-    if False: #kinePose.is_planned:
+    if kinePose.is_planned:
       print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
       self.pickBlockBool = False
       self.placeBlockBool = True
@@ -305,24 +300,45 @@ class cubeTracker:
       # self.MAX_AREA += 1000
       # self.unstuckMe = True
       # print("Attempting to unstuck...")
-      # self.stuckCount += 1
-      if 1: #self.stuckCount > 1:
-        print("changing approach...")
-        self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508] # or 0.3, -0.82, 1.45, 0.29
-        self.setPose(str(),self.jointRequest,2.0)
-        rospy.sleep(2)
+      self.stuckCount += 1
+
+      if self.stuckCount > 1:
+        print("changing approach...") # TODO: change approach
+        # self.jointRequest.position=[self.jointPose[0], -1.407, 0.307, 1.870] # reset to scan position
 
         # reattempt IK procedure
-        kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 2)
-        rospy.sleep(1.2)
+        kinePose = self.set_kinematics_pose(str(), "gripper", self.new_pose, 1.5)
+        rospy.sleep(1.5)
 
         if kinePose.is_planned:
-          print("\nYIPPEE, I'm gonna get ya!\nIK procedure successful! :D\n")
+          print("\nYIPPEE!, I'm gonna get ya!\nIK procedure successful! :D\n")
           self.pickBlockBool = False
           self.placeBlockBool = True
         else:
           print("\nIK procedure failed :(\n")
           self.pickBlockBool = False
+          #adjust - move gripper forward
+          self.jointRequest=JointPosition()
+          self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
+          self.jointRequest.position=(self.jointPose[0], self.jointPose[1]+(0.15), self.jointPose[2]-(0.35), self.jointPose[3]-(0.1))
+          self.setPose(str(),self.jointRequest,1.0)
+          rospy.sleep(1)
+
+          # close gripper
+          self.gripperRequest=JointPosition()
+          self.gripperRequest.joint_name=["gripper"]
+          self.gripperRequest.position=[-0.01]
+          self.setGripper(str(),self.gripperRequest,2.0)
+          rospy.sleep(2)
+
+          # open gripper
+          self.gripperRequest.position=[0.01]
+          self.setGripper(str(),self.gripperRequest,1.0)
+          rospy.sleep(1)
+
+          # move back to scan position
+          self.jointRequest=JointPosition()
+          self.jointRequest.joint_name=["joint1","joint2","joint3","joint4"]  
           self.jointRequest.position=[self.jointPose[0], 0.492, 1.262, -1.508]
 
         self.stuckCount = 0
@@ -343,11 +359,21 @@ class cubeTracker:
     # self.setGripper(str(),self.gripperRequest,1.0)
     # rospy.sleep(2)
 
+  def unstackProcedure(self):
+    print("Unstacking procedure...")
+
+    # Clearing procedure 1:
+    self.jointRequest.position=[self.jointPose[0], -0.550, 0.2, 0.15]
+    self.setPose(str(), self.jointRequest, 2.0)
+    rospy.sleep(2)
+
+    
+
   
   def placeBlock(self):  # for stacking blocks
     print("Placing procedure...")
 
-    rospy.sleep(2.5)
+    rospy.sleep(1.2)
 
     # Close the gripper on the cube
     self.gripperRequest=JointPosition()
@@ -426,14 +452,15 @@ class cubeTracker:
 
 
 
-    if self.firstCubeDict[self.firstCube] == True:
+    if self.firstCubeDict[self.firstCube] == True: 
       print("Placing first block...")
 
       self.ignoreColourDict[self.firstCube], self.scanningBool = True, True
           
       # self.jointRequest.position=[-1.25, 0.55, 0.75, -1.05] # HOVER POSITION 
       # self.jointRequest.position=[-1.600, 0.280, 0.100, 1.150] # stack first block
-      self.jointRequest.position=[-1.600, 0.46, 1.09, -1.25] # stack first block # INITIAL
+      # self.jointRequest.position=[-1.600, 0.46, 1.09, -1.25] # stack first block # INITIAL
+      self.jointRequest.position=[-1.600, 0.503, 1.177, -1.365] # stack first block # INITIAL
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2) 
 
@@ -465,12 +492,12 @@ class cubeTracker:
         self.ignoreColourDict[i] = True
 
       # self.jointRequest.position=[-1.600, -0.650, 0.750, -0.150] # stack third block
-      self.jointRequest.position=[-1.600, -0.437, 0.948, -0.285] # INIT SAFETY
+      self.jointRequest.position=[-1.600, -0.491, 0.792, -0.020] # INIT SAFETY
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
 
       # self.jointRequest.position=[-1.600, 0.255, 0.750, -0.150] # compress third block
-      self.jointRequest.position=[-1.600, -0.359, 1.046, -0.430]
+      self.jointRequest.position=[-1.600, -0.407, 0.951, -0.281]
       self.setPose(str(), self.jointRequest, 2.0)
       rospy.sleep(2)
 
@@ -504,9 +531,9 @@ class cubeTracker:
 
       # Extremely simple - aim towards the target using joints [0] and [3]
       if (abs(self.targetY-0.5)>0.05):
-        self.jointRequest.position[3]=self.jointPose[3]+(self.targetY-0.5) # TODO: SORT Y AXIS movements
+        self.jointRequest.position[3]=self.jointPose[3]+((self.targetY-0.5)/2) 
 
-      if (abs(self.targetX-0.5)>0.02):
+      if (abs(self.targetX-0.5)>0.05):
         self.jointRequest.position[0]=self.jointPose[0]-(self.targetX-0.5)
 
       # check if the target size is over a certain threshold, if so perform IK procedure
@@ -516,6 +543,37 @@ class cubeTracker:
         self.pickBlockBool = True # initiate pick procedure
       else:
         print("Detected Area: ",self.targetArea)
+        if self.targetArea < 5200:
+          self.scanningBool = True
+        elif self.checkIfInWorkspace == True and (self.distance > 0.38 or abs(self.targetArea) < 7600): # this checks if the block is in the workspace, if not it is ignored and the block order is adjusted
+          if len(self.targetColour) == 0:
+              self.beginDetection, self.scanningBool = True, True
+              pass
+          self.ignoreColourDict[self.targetColour] = True 
+          print(f'\n{self.targetColour} cube is out of reach!\n{self.targetColour} cube is being ignored\n')
+          if self.firstCube == self.targetColour:
+            self.firstCubeDict[self.firstCube] = False # set the first cube to False
+            self.firstCube = self.secondCube # set the first cube to the second cube
+            self.firstCubeDict[self.firstCube] = True # set the new first cube to True
+            self.secondCubeDict[self.secondCube] = False # set the second cube to False
+            self.secondCube = self.thirdCube # set the second cube to the third cube
+            self.secondCubeDict[self.secondCube] = False # set the new second cube to True
+          elif self.secondCube == self.targetColour:
+            self.secondCubeDict[self.secondCube] = False # set the second cube to False
+            self.secondCube = self.thirdCube # set the second cube to the third cube
+            self.secondCubeDict[self.secondCube] = True # set the new second cube to True
+
+          # if self.numOfBlocks == 0:
+          #   self.firstCubeDict[self.firstCube] = False
+          # elif self.numOfBlocks == 1:
+          #   self.secondCubeDict[self.secondCube] = False
+          # elif self.numOfBlocks == 2:
+          #   self.thirdCubeDict[self.thirdCube] = False
+
+          self.targetArea = 0 # wipe target area variable
+          self.approachCubeBool, self.checkIfInWorkspace, self.pickBlockBool = False, False, False
+          self.beginDetection, self.scanningBool = True, True
+
 
 
       # self.setPose(str(),self.jointRequest,1.0)
@@ -559,30 +617,30 @@ class cubeTracker:
     # Get the cubes
     if self.beginDetection == True:
       for c in range(len(data.cubes)):
-        if self.ignoreColourDict[data.cubes[c].cube_colour] == True:
-          continue
-        else:
-          if self.firstCubeDict[self.firstCube] == True and data.cubes[c].cube_colour == str(self.firstCube):
-            cube_colour.append(data.cubes[c].cube_colour)
-            coX.append(data.cubes[c].normalisedCoordinateX)
-            coY.append(data.cubes[c].normalisedCoordinateY)
-            area.append(data.cubes[c].area)
-            distance.append(data.cubes[c].distance)
+        if data.cubes[c].cube_colour in [self.firstCube, self.secondCube, self.thirdCube]:
+          if self.ignoreColourDict[data.cubes[c].cube_colour] == True:
+            continue
+          else:
+            if self.firstCubeDict[self.firstCube] == True and data.cubes[c].cube_colour == str(self.firstCube):
+              cube_colour.append(data.cubes[c].cube_colour)
+              coX.append(data.cubes[c].normalisedCoordinateX)
+              coY.append(data.cubes[c].normalisedCoordinateY)
+              area.append(data.cubes[c].area)
+              distance.append(data.cubes[c].distance)
 
-          elif self.secondCubeDict[self.secondCube] == True and data.cubes[c].cube_colour == self.secondCube:
-            cube_colour.append(data.cubes[c].cube_colour)
-            coX.append(data.cubes[c].normalisedCoordinateX)
-            coY.append(data.cubes[c].normalisedCoordinateY)
-            area.append(data.cubes[c].area)
-            distance.append(data.cubes[c].distance)
+            elif self.secondCubeDict[self.secondCube] == True and data.cubes[c].cube_colour == self.secondCube:
+              cube_colour.append(data.cubes[c].cube_colour)
+              coX.append(data.cubes[c].normalisedCoordinateX)
+              coY.append(data.cubes[c].normalisedCoordinateY)
+              area.append(data.cubes[c].area)
+              distance.append(data.cubes[c].distance)
 
-          elif self.thirdCubeDict[self.thirdCube] == True and data.cubes[c].cube_colour == self.thirdCube:
-            cube_colour.append(data.cubes[c].cube_colour)
-            coX.append(data.cubes[c].normalisedCoordinateX)
-            coY.append(data.cubes[c].normalisedCoordinateY)
-            area.append(data.cubes[c].area)
-            distance.append(data.cubes[c].distance)
-      
+            elif self.thirdCubeDict[self.thirdCube] == True and data.cubes[c].cube_colour == self.thirdCube:
+              cube_colour.append(data.cubes[c].cube_colour)
+              coX.append(data.cubes[c].normalisedCoordinateX)
+              coY.append(data.cubes[c].normalisedCoordinateY)
+              area.append(data.cubes[c].area)
+              distance.append(data.cubes[c].distance)
     
     # Find the biggest cube
     if (len(area))>0:
@@ -617,14 +675,14 @@ def main(args):
 
       if Tracker.scanningBool == True:
         Tracker.scanForCubes(Tracker.joint1)
-        Tracker.joint1 += 0.1
+        Tracker.joint1 += 0.14
         if Tracker.joint1 >= 0.25:
-          Tracker.joint1 = -0.3
+          Tracker.joint1 = -0.6
       
       elif Tracker.pickBlockBool == False or Tracker.unstuckMe == True:
         Tracker.aimCamera() 
         rospy.sleep(1)
-        Tracker.approachCube()
+        Tracker.approachCube()  
       if Tracker.pickBlockBool == True and Tracker.placeBlockBool == False:
         Tracker.pickupBlock()
 
