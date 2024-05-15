@@ -749,16 +749,16 @@ if __name__ == '__main__':
     main(sys.argv)
     
 
-
-    Test = cubeTracker()
+    # Initiating Test object for testing purposes:
+    # Test = cubeTracker()
 
     # pose = Test.pose.position
     # Test.getKinematics(str(), "gripper", pose, 4)
 
-    Test.placeBlock()
-    Test.secondCubeDict[Test.secondCube] == True
-    Test.placeBlock()
-    Test.thirdCubeDict[Test.thirdCube] == True
-    Test.placeBlock()
+    # Test.placeBlock()
+    # Test.secondCubeDict[Test.secondCube] == True
+    # Test.placeBlock()
+    # Test.thirdCubeDict[Test.thirdCube] == True
+    # Test.placeBlock()
 
     # Test.pickupBlock()
