@@ -1,25 +1,63 @@
-from datasets import load_dataset
-from transformers import WhisperProcessor, WhisperForConditionalGeneration
+import soundcard as sc   # https://soundcard.readthedocs.io/en/latest/
+import numpy
+import whisper
+import soundfile as sf
+from os import path 
+from pydub import AudioSegment 
 
-# Select an audio file and read it:
-ds = load_dataset("hf-internal-testing/librispeech_asr_dummy", "clean", split="validation")
-audio_sample = ds[0]["audio"]
-waveform = audio_sample["array"]
-sampling_rate = audio_sample["sampling_rate"]
+# # convert the audio to mp3
+# sound = AudioSegment.from_wav('test.wav')
+# sound.export('test.mp3', format='mp3')
 
-# Load the Whisper model in Hugging Face format:
-processor = WhisperProcessor.from_pretrained("openai/whisper-tiny.en")
-model = WhisperForConditionalGeneration.from_pretrained("openai/whisper-tiny.en")
+# recording duration in seconds
+duration = 2
 
-# Use the model and processor to transcribe the audio:
-input_features = processor(
-    waveform, sampling_rate=sampling_rate, return_tensors="pt"
-).input_features
+# list all speakers
+speakers = sc.all_speakers()
+default_speaker = sc.default_speaker() #default speaker
+# list all microphones:
+mics = sc.all_microphones()
+default_mic = sc.default_microphone() #default mic
 
-# Generate token ids
-predicted_ids = model.generate(input_features)
+print("default mic: ",default_mic)
+mic = sc.get_microphone(default_mic.id)
 
-# Decode token ids to text
-transcription = processor.batch_decode(predicted_ids, skip_special_tokens=True)
+# record and play back one second of audio:
+print("Recording...")
+data = default_mic.record(samplerate=48000, numframes=48000 * duration)
+data_array = numpy.array(data, dtype=numpy.float32)
 
-transcription[0]
+# normalized playback
+default_speaker.play(data/numpy.max(numpy.abs(data)), samplerate=48000)
+
+# play back audio to check:
+with default_mic.recorder(samplerate=48000) as mic, \
+      default_speaker.player(samplerate=48000) as sp:
+    for _ in range(100):
+        data = mic.record(numframes=1024)
+        sp.play(data)
+
+# convert wav to mp3
+sf.write('output.mp3', data_array, 48000)
+audio = AudioSegment.from_wav("output.wav")
+audio.export("output.mp3", format="mp3")
+
+
+# def record_audio(duration):
+#     print("Recording started...")
+#     audio = sd.rec(int(duration * 44100), samplerate=44100, channels=1)
+#     sd.wait()
+#     print("Recording finished!")
+#     return audio
+
+# duration = 5  # Set the duration of the recording in seconds
+# audio = record_audio(duration)
+# output_file = "audio.wav"  # Set the output file name
+# sf.write(output_file, audio, 44100)
+# print("Audio saved as", output_file)
+
+
+model = whisper.load_model("tiny.en")
+result = model.transcribe('output.mp3')
+print(result)
+print(result["text"])
