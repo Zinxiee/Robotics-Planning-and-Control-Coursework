@@ -516,6 +516,42 @@ class cubeTracker:
     self.jointRequest.position=[self.jointPose[0], self.clearing_angles[1], self.clearing_angles[2], self.clearing_angles[3]] # Clearing space 
     self.setPose(str(), self.jointRequest, 2.0)
     rospy.sleep(2)
+
+    if self.numOfBlocks == 3:
+
+      # Hammer Time
+      self.jointRequest.position=[-1.600, 0.012, 0.630, -0.836]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+
+      # clear the stack
+      self.jointRequest.position=[self.jointPose[0], self.clearing_angles[1], self.clearing_angles[2], self.clearing_angles[3]] # Clearing space 
+      self.setPose(str(), self.jointRequest, 2.0)
+      rospy.sleep(2)
+      
+      # do a boogie
+      print("Commencing boogie...")
+      self.jointRequest.position=[0.012, -1.247, 0.407, 0.699]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[0.279, -1.043, 0.302, 0.094]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[0.012, -1.247, 0.407, 0.699]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[-0.471, -1.043, 0.302, 0.094]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[0.012, -1.247, 0.407, 0.699]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[-0.040, -0.868, -0.213, 1.164]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
+      self.jointRequest.position=[0.012, -1.247, 0.407, 0.699]
+      self.setPose(str(), self.jointRequest, 1.0)
+      rospy.sleep(1)
       
     self.scanningBool = True 
 

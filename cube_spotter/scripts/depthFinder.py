@@ -98,6 +98,9 @@ class DepthFinder():
         # print(cv_depth_map[100][100])
         self.colored_depth_map = cv2.applyColorMap(self.cv_depth_map, cv2.COLORMAP_INFERNO)
 
+        # Normalize the depth map
+        self.normalize_depth_map()
+
         # pixel coords of point we want to find XYZ coords for
         if self.u is None and self.v is None:
             self.u, self.v = width // 2, height // 2
