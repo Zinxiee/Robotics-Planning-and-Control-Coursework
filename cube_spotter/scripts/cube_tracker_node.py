@@ -143,6 +143,7 @@ class cubeTracker:
   
   def scanForCubes(self, joint1):
     print("Scanning for cubes...")
+    self.targetArea = 0 # reset target area
     if joint1 < 0.4:    
       # self.jointRequest.position=[joint1,-1.407,0.307,1.870] 
       # self.jointRequest.position=[joint1,-1.109,0.265,1.758]

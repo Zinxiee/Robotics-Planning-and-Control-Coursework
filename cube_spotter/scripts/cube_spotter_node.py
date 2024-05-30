@@ -123,21 +123,21 @@ class cubeSpotter:
     # Yellow 
     #self.hsvYellowLow=(21.0000, 95.0000, 55.0000) #bright light
     #self.hsvYellowHigh=(36.0000, 255.0000, 255.0000) #bright light
-    self.hsvYellowLow=(20.0000, 100.0000, 55.0000) #dark light
-    self.hsvYellowHigh=(100.0000, 255.0000, 255.0000) #dark light
+    self.hsvYellowLow=(20.0000, 100.0000, 76.0000) #dark light
+    self.hsvYellowHigh=(35.0000, 255.0000, 255.0000) #dark light
 
     # Blue
     #self.hsvBlueLow=(93.0000, 105.0000, 45.0000) #brigt light
     #self.hsvBlueHigh=(120,255,255) #bright light
-    self.hsvBlueLow=(92.0000, 31.0000, 53.0000) #dark light
+    self.hsvBlueLow=(92.0000, 44.0000, 53.0000) #dark light
     self.hsvBlueHigh=(130,255,255)#dark light
 
     # Red
     #self.hsvRedLow1=(0.0000, 75.0000, 35.0000) #in bright light
-    self.hsvRedLow1=(0.0000, 92.0000, 42.0000) #in dim light
-    self.hsvRedHigh1=(20.000,255,255)
+    self.hsvRedLow1=(0.0000, 85.0000, 33.0000) #in dim light
+    self.hsvRedHigh1=(5.000,255,255)
     #self.hsvRedLow2=(170.0000, 75.0000, 36.0000) #bright light
-    self.hsvRedLow2=(170.0000, 92.0000, 42.0000)#dim light
+    self.hsvRedLow2=(165.0000, 85.0000, 33.0000)#dim light
     self.hsvRedHigh2=(180,255,255)
 
     #green
@@ -147,7 +147,7 @@ class cubeSpotter:
     #orange
     #self.hsvOrangeLow=(8.0000, 148.0000, 109.0000) #bright light
     #self.hsvOrangeHigh=(19.000 ,255.000 ,255.000) #bright light
-    self.hsvOrangeLow=(9.0000, 86.0000, 80.0000) #dim light
+    self.hsvOrangeLow=(6.0000, 86.0000, 80.0000) #dim light
     self.hsvOrangeHigh=(19.000 ,255.000 ,255.000) #dim light
 
     #purple
@@ -157,8 +157,10 @@ class cubeSpotter:
     self.hsvPurpleHigh=(175.000 ,255.000 ,255.000)#dim
 
     #black
-    self.hsvBlackLow=(0.0000, 0.0000, 0.0000)
-    self.hsvBlackHigh=(179.000 ,255.000 ,44.000)
+    # self.hsvBlackLow=(0.0000, 0.0000, 0.0000)
+    # self.hsvBlackHigh=(179.000 ,255.000 ,44.000)
+    self.hsvBlackLow=(0.0000, 0.0000, 11.0000)
+    self.hsvBlackHigh=(179.000 ,21.000 ,51.000)
 
     # Use the openCV bridge
     self.bridge = CvBridge()

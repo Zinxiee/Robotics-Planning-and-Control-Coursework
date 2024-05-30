@@ -4,10 +4,11 @@ import whisper
 import soundfile as sf
 from os import path 
 from pydub import AudioSegment 
+import cv2
+from moviepy.editor import *
 
-# # convert the audio to mp3
-# sound = AudioSegment.from_wav('test.wav')
-# sound.export('test.mp3', format='mp3')
+# cap = cv2.VideoCapture(0)
+
 
 # recording duration in seconds
 duration = 2
@@ -32,7 +33,7 @@ default_speaker.play(data/numpy.max(numpy.abs(data)), samplerate=48000)
 
 # play back audio to check:
 with default_mic.recorder(samplerate=48000) as mic, \
-      default_speaker.player(samplerate=48000) as sp:
+    default_speaker.player(samplerate=48000) as sp:
     for _ in range(100):
         data = mic.record(numframes=1024)
         sp.play(data)
@@ -41,6 +42,10 @@ with default_mic.recorder(samplerate=48000) as mic, \
 sf.write('output.mp3', data_array, 48000)
 audio = AudioSegment.from_wav("output.wav")
 audio.export("output.mp3", format="mp3")
+
+video = VideoFileClip("example.mp4")
+video.audio.write_audiofile("example.mp3")
+
 
 
 # def record_audio(duration):
@@ -55,6 +60,8 @@ audio.export("output.mp3", format="mp3")
 # output_file = "audio.wav"  # Set the output file name
 # sf.write(output_file, audio, 44100)
 # print("Audio saved as", output_file)
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
 
 
 model = whisper.load_model("tiny.en")
